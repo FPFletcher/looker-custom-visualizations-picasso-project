@@ -2,85 +2,88 @@
 
 # Introduction
 
-**The objective of this repository is to provide the combined Javascript code of custom visualizations** to improve Looker's 40-visual native portfolio/ marketplace.
+**This repository provides ready-to-use, single-file JavaScript custom visualizations** to expand Looker's native and Marketplace portfolio.
 
-For context, the end goal is to enable any Looker customers to benefit from most of **the visual capabilities of Studio/ PowerBI/ Tableau or any other BI providers directly within Looker** by leveraging its extensive API endpoints (more info [here](https://github.com/looker-open-source/custom_visualizations_v2/blob/master/docs/api_reference.md)) with a list of production ready visualizations which can be imported within a few clicks!! 💎  
+Each visual bundles its HTML, CSS, and logic into one file built on Looker's [Custom Visualizations API v2](https://github.com/looker-open-source/custom_visualizations_v2/blob/master/docs/api_reference.md), with no separate build step. The goal is to bring familiar charting capabilities from tools like Looker Studio, Power BI, and Tableau directly into Looker while keeping every query on your LookML semantic model. 💎
 
-In terms of process used, a detailed guide can be found in our community platform [here](https://discuss.google.dev/t/create-a-custom-visualization-without-development-skills-using-generative-ai/163652).  
-Note: A known limitation of the Custom Visualization API is that cross-filtering and drill fields cannot be enabled simultaneously; you must choose a single primary click interaction mode.  
+For how these visuals are built, read the community [step-by-step guide using Generative AI](https://discuss.google.dev/t/create-a-custom-visualization-without-development-skills-using-generative-ai/163652).  
+**Note:** Looker's Custom Visualization API cannot enable cross-filtering and drill fields at the same time; pick one primary click mode per visual. This repository is MIT-licensed and community-maintained, not an officially supported Google Cloud or Looker product.
 
-**You have a visualization request?**  
-[Fill this form](https://forms.gle/5XfUnQsxpyVnBbBo8) to let the Google team know if you have a **true need for a visual you can't find** in this repository or in our Looker native portfolio/marketplace.
+**Have a visualization request?**  
+[Fill this form](https://forms.gle/5XfUnQsxpyVnBbBo8) if you need a **visual that isn't covered** here or in Looker's native portfolio and Marketplace.
 
 ---
 
 # Set Up
-**5min required** to import 20+ production grade custom visualizations 🎁    
+**About 5 minutes** to import ready-to-use custom visualizations (6 documented below, plus additional scripts in the repo) 🎁
 
-**One-line step by step:** Copy paste CDN Link in your Admin/ Visualization page OR Fork this repo → Connect to Looker via Git → Disable some visuals as needed on `manifest.lkml` → Deploy  
+**One-line step by step:** Paste a CDN link in Admin / Visualizations (quick test) OR fork this repo → connect to Looker via Git → disable unused visuals in `manifest.lkml` → deploy.
 
 **Detailed step by step:**  
-**_ To get a specific visual quickly**, simply **copy paste the CDN Links** of your chosen visuals (list [here](#01-studio-visuals)) to your Looker's "Admin"/ "Visualization" page.  
+**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so your instance stays pinned and in sync with `master`.
 
-**_ To import and fully own the visualization set up,** 
+**_To import and fully own the visualization setup:_**
 1. **Fork or Clone the Repository**
-   - Simply use the **"Clone Public Git Repository"** option when you create a LooML Project
-   - or fork [this repository](https://github.com/FPFletcher/looker-custom-visualizations-picasso-project) to your GitHub account, OR clone it directly:
+   - Use Looker's **"Clone Public Git Repository"** option when creating a LookML project,
+   - OR fork [this repository](https://github.com/FPFletcher/looker-custom-visualizations-picasso-project) to your GitHub account, or clone it directly:
 ```bash
-     git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-project.git
+git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-project.git
 ```
 
 2. **Configure Git in Looker**
-   - Click path in Looker: **Develop** → **Projects** → **New Model** → create a **BLANK Project** → **Configure Git** → Import this Git repo using one of the methods below
+   - Turn **Development Mode ON** (bottom left of Looker), then open **Develop** → **Projects** → **New LookML Project** → create a **Blank Project** → **Configure Git** using one of the methods below:
 
    > <details>
    > <summary>🔐 Using SSH <i>(Recommended)</i></summary>
    > <br>
-   > 
-   > - Generate SSH key in Looker: **Admin** → **Git** → **Configure Git** → Copy public key
-   > - Add to GitHub: Your repo → **Settings** → **Deploy keys** → **Add deploy key** → Paste key
-   > - Import in Looker using SSH URL:
-   > 
+   >
+   > - Copy Looker's public SSH key during Git setup (**Configure Git**).
+   > - Add it to GitHub: Your repo → **Settings** → **Deploy keys** → **Add deploy key** → paste key.
+   > - Import in Looker using your SSH URL:
+   >
    > ```
    > git@github.com:YOUR-USERNAME/looker-custom-visualizations-picasso-project.git
    > ```
-   > 
+   >
    > </details>
-   
+
    > <details>
    > <summary>🔗 Using HTTPS</summary>
    > <br>
-   > 
-   > - Use HTTPS URL when importing:
-   > 
+   >
+   > - Use your HTTPS URL when importing:
+   >
    > ```
    > https://github.com/YOUR-USERNAME/looker-custom-visualizations-picasso-project.git
    > ```
-   > 
-   > - For private repos, configure a GitHub Personal Access Token.
-   > 
+   >
+   > - For private repos, authenticate with a GitHub Personal Access Token.
+   >
    > </details>
 
 3. **Configure `manifest.lkml`**
-   - Edit the manifest to **disable visualizations as needed** by commenting them out using `#` (shortcut: `Ctrl + /`)
+   - Comment out visualizations you don't need using `#` (shortcut: `Ctrl + /`). Keep each block's `id` aligned with the `id` inside its `.js` file.
 
-4. **Network Requirements** *(Optional)*
+4. **Network Requirements & Third-Party Licenses** *(Optional)*
    > <details>
-   > <summary>⚠️ Only a few visualizations have external dependencies which may require <b>external libraries to be whitelisted</b> <i>(private IP, self-hosted, and restricted environments)</i></summary>
+   > <summary>⚠️ Only two documented visuals load external libraries that may need <b>domain allowlisting</b> <i>(private IP, self-hosted, and restricted environments)</i></summary>
    > <br>
-   > 
-   > | Visualization | Domain to Whitelist |
-   > |--------------|---------------------|
-   > | Bar Chart (Conditional) | `code.highcharts.com` |
-   > 
-   > - If needed, contact your network team to whitelist these domains before deploying.
-   > 
+   >
+   > | Visualization | Domains to Allowlist | Third-Party License |
+   > | --- | --- | --- |
+   > | Bar Chart (Conditional) | `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `code.highcharts.com` (skipped if preloaded via `manifest.lkml` `dependencies`) | [Highcharts](https://www.highcharts.com/license) (not bundled; commercial license applies) |
+   > | 3D Combo Map (Mapbox) | `api.mapbox.com`, `unpkg.com`, `cdn.jsdelivr.net`, plus optional built-in map/icon domains (`raw.githubusercontent.com`, `martinjc.github.io`, `img.icons8.com`, `wsrv.nl`) | [Mapbox](https://www.mapbox.com/legal/tos); deck.gl & TopoJSON (OSS) |
+   >
+   > - Contact your network team to allowlist these domains before deploying if needed.
+   > - Third-party libraries are loaded at runtime and are not covered by this repo's [MIT License](./LICENSE).
+   >
    > </details>
 
 5. **Deploy and Use**
-   - Commit changes in Looker's IDE and deploy to production
-   - Access visualizations via the visualization picker (chart icon) in any Explore or Dashboard
-   
+   - Commit your changes in Looker's IDE and deploy to production.
+   - Pick any enabled visualization from the chart picker (or `...` menu) in an Explore or dashboard.
+   - *Tip:* If the **Style** tab looks empty in Looker's newer Explore UI, open the Explore gear menu and select **Switch to classic Explore** to configure options.
+
 ---
 
 # 01. STUDIO Visuals
@@ -91,18 +94,17 @@ Note: A known limitation of the Custom Visualization API is that cross-filtering
 **🔗 CDN Link -** https://viz.mentoree.eu/treemap.js  
 
 **📊 What it does**  
-Hierarchical visualization that displays nested data as proportionally-sized rectangles. Supports multi-level drill-down navigation through dimension hierarchies with automatic grouping of small values into an "Others" category.
+Displays flat or nested hierarchical data as proportionally sized rectangles. Supports multi-level breadcrumb drill-down, LookML drill menus, and automatic grouping of small values into an "Others" category.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>Native LookML drill fields integration</b> - seamlessly opens Looker's drill menu at the last hierarchy level (works independently from drill-down navigation)</li>
-<li><b>Intelligent "Others" grouping</b> with configurable threshold to reduce clutter</li>
-<li><b>Multi-level drill-down</b> through dimension hierarchies with breadcrumb navigation</li>
-<li><b>Gap-free layout algorithm</b> ensures no wasted space in the visualization</li>
-<li><b>Flexible color schemes</b> with gradient or categorical coloring options</li>
-<li><b>Smart label positioning</b> with automatic text wrapping and truncation</li>
+<li><b>Native LookML drill menus</b> - opens Looker's drill menu at the leaf level (or directly when drill-down is off)</li>
+<li><b>Smart "Others" grouping</b> - combines small slices below a configurable threshold when more than 5 slices exist</li>
+<li><b>Multi-level drill-down</b> - navigate dimension hierarchies with breadcrumbs</li>
+<li><b>Nested header layout</b> - groups child rectangles inside labeled parent headers</li>
+<li><b>Flexible colors and labels</b> - gradient or categorical palettes with automatic wrapping and truncation</li>
 <li><b>No external dependencies</b> - works on all Looker deployments</li>
 </ul>
 </details>
@@ -111,10 +113,11 @@ Hierarchical visualization that displays nested data as proportionally-sized rec
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Data Requirement:</b> Select exactly <b>1 Dimension</b> and <b>1 Measure</b> for a standard flat treemap.</li>
-<li><b>Nested Layout:</b> To activate the "Nested" (Header) layout, you must select <b>2 Dimensions</b> (Parent and Child) and enable the "Nested Layout" toggle in the Plot tab.</li>
-<li><b>Drill Down:</b> By default, clicking a square drills down into the hierarchy. To see LookML drill menus instead, disable "Enable Drill Down" in the Plot tab.</li>
-<li><b>Others Grouping:</b> Use the "Others Threshold %" setting to automatically group small values (e.g., < 0.5%) into a single grey box to clean up the visual.</li>
+<li><b>Data Requirement:</b> Select <b>1 or more Dimensions</b> (ordered parent to child, e.g., Department, Category, Brand) and <b>1 Measure</b> (sorted descending).</li>
+<li><b>Row Limit:</b> Raise Looker's Row Limit above 500 when plotting 2 to 3 dimensions so groups aren't truncated.</li>
+<li><b>Nested Layout:</b> With <b>2 or more Dimensions</b>, enable <b>Nested Layout (Group by 1st Dimension)</b> in the Plot tab. Click a child tile (not the parent header bar) to drill down.</li>
+<li><b>Drill Down vs. Drill Menu:</b> Clicking a tile drills down by default. Disable <b>Enable Drill Down</b> in the Plot tab to open LookML drill menus directly.</li>
+<li><b>Others Grouping:</b> Turn on <b>Group Small Items into 'Others'</b> and adjust <b>Others Threshold %</b> (0.1% to 10%) in the Plot tab.</li>
 </ul>
 <br>
 <a href="" /></a>
@@ -128,22 +131,19 @@ Hierarchical visualization that displays nested data as proportionally-sized rec
 **🔗 CDN Link -** https://viz.mentoree.eu/bar_chart_conditional.js  
 
 **📊 What it does**  
-Enhanced column/bar chart with advanced conditional formatting capabilities. Supports multiple chart types (column, bar, area, line) with comprehensive formatting rules and reference/trend lines.
+Column, bar, area, or line chart with priority-based conditional formatting, stacking modes, reference lines, and trend lines.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>3 levels of conditional formatting rules</b> (Rule 1, 2, 3) with priority-based application</li>
-<li><b>7 rule types available:</b> Greater Than, Less Than, Equal To, Between, Top N, Bottom N, and Color Gradient</li>
-<li><b>Stacked measures support</b> for conditional formatting and trend calculations</li>
-<li><b>Native LookML drill fields</b> on all data points</li>
-<li><b>Dual reference systems:</b> Reference lines (custom/average/median/min/max) and trend lines (linear/moving average)</li>
-<li><b>Customizable trend line titles</b> with smart positioning that adapts to chart orientation</li>
-<li><b>Advanced stacking modes:</b> Grouped, Stacked, and Stacked Percentage</li>
-<li><b>Total labels for stacked charts</b> with customizable styling</li>
-<li><b>Professional color palettes</b> including Google, Looker Classic, Viridis, and custom options</li>
-<li><b>⚠️ External dependency:</b> Requires <code>code.highcharts.com</code> domain access</li>
+<li><b>3 conditional formatting rules</b> (Rule 1 overrides Rule 2, which overrides Rule 3)</li>
+<li><b>7 rule types:</b> Greater Than, Less Than, Equal To, Between, Top N, Bottom N, and Color Gradient</li>
+<li><b>Flexible rule scope:</b> apply formatting to First Measure, All Measures, or Stacked Measures</li>
+<li><b>Stacking and totals:</b> Grouped, Stacked, and Stacked Percentage modes with optional stacked total labels</li>
+<li><b>Reference and trend lines:</b> custom, average, median, min, or max reference lines, plus linear or moving-average trend lines</li>
+<li><b>Native LookML drill menus</b> on all data points and curated color palettes (Google, Looker Classic, categorical, sequential, diverging)</li>
+<li><b>⚠️ External dependency:</b> loads Highcharts 11.2.0 dynamically (or uses a self-hosted copy in <code>manifest.lkml</code> <code>dependencies</code>). Not bundled; verify your <a href="https://www.highcharts.com/license">Highcharts license</a> for commercial use.</li>
 </ul>
 </details>
 
@@ -151,10 +151,11 @@ Enhanced column/bar chart with advanced conditional formatting capabilities. Sup
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Specific Column Targeting:</b> When configuring "Cell Bars", "Data Chips", or "Comparison Fields", you must use the full <code>view_name.field_name</code> syntax (e.g., <code>orders.count</code>) or the column header name if renamed.</li>
-<li><b>Hierarchies:</b> Enable "BO-Style Hierarchy" in the "Plot" tab. Enter your dimensions in the "Hierarchy Levels" input (comma-separated, e.g., <code>brand, category</code>) to create expandable tree rows.</li>
-<li><b>Subtotals:</b> For subtotals to appear, you must have the "Subtotals" checkbox enabled in the native Looker Data bar <b>AND</b> enable "Standard Subtotals" in the viz options.</li>
-<li><b>Comparison Mode:</b> To enable Period-over-Period (PoP) arrows, select "Comparison Mode" in the Series tab and define the "Period Offset" (usually -1 for the previous column).</li>
+<li><b>Data Requirement:</b> Select <b>1 Dimension</b> (e.g., a month dimension sorted ascending), at least <b>1 Measure</b>, and an optional <b>Pivot</b>.</li>
+<li><b>Chart Type &amp; Stacking:</b> In the Plot tab, pick Column, Bar, Area, or Line, and choose Grouped, Stacked, or Stacked Percentage.</li>
+<li><b>Conditional Formatting:</b> Enable <b>Conditional Formatting</b> in the Plot tab, choose its scope (First, All, or Stacked Measures), and configure Rules 1 to 3.</li>
+<li><b>Reference &amp; Trend Lines:</b> Enable either line in the Y tab, then pick its calculation source and type (e.g., Average or Moving Average).</li>
+<li><b>Custom Series Labels:</b> <b>Custom Series Labels</b> in the Series tab maps positionally across pivoted columns; leave it blank if viewers can filter pivot values.</li>
 </ul>
 <br>
 <a href="">
@@ -170,17 +171,15 @@ Enhanced column/bar chart with advanced conditional formatting capabilities. Sup
 **🔗 CDN Link -** coming soon
 
 **📊 What it does**  
-Displays a primary metric with a secondary comparison value, percentage variance, and an inline sparkline trend chart. Perfect for executive dashboards and KPI monitoring.
+Displays a single headline metric paired with an optional inline area or line sparkline. Ideal for compact KPI rows on executive dashboards.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>Accurate sparkline rendering</b> with proper time-series visualization</li>
-<li><b>Customizable metric positioning</b> for flexible dashboard layouts</li>
-<li><b>Dual-measure comparison</b> with automatic percentage calculation</li>
-<li><b>Visual variance indicators</b> with color-coded positive/negative changes</li>
-<li><b>Compact design</b> that fits more KPIs per dashboard tile</li>
+<li><b>Inline sparkline</b> - plots the time-series trend with customizable color, fill opacity, line width, height, and data points</li>
+<li><b>Accurate total option</b> - pulls Looker's query Total (or sums visible rows only)</li>
+<li><b>Clean card styling</b> - configure title, prefix/suffix, decimal places, font size, colors, and border radius</li>
 <li><b>No external dependencies</b> - works on all Looker deployments</li>
 </ul>
 </details>
@@ -189,10 +188,10 @@ Displays a primary metric with a secondary comparison value, percentage variance
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Data Requirement:</b> Requires 1 Dimension (Time) and at least 2 Measures (Current Period, Previous Period).</li>
-<li><b>Calculation:</b> The variance percentage is automatically calculated as <code>(Measure 1 - Measure 2) / Measure 2</code>.</li>
-<li><b>Sparkline:</b> The sparkline automatically renders using the time dimension on the X-axis. Ensure your results are sorted chronologically.</li>
-<li><b>Layout:</b> Use the "Plot" tab to align the KPI left, center, or right depending on your dashboard tile structure.</li>
+<li><b>Data Requirement:</b> Select <b>1 Time Dimension</b> (sorted ascending) and <b>1 Measure</b>.</li>
+<li><b>Totals Mode:</b> Enable Looker's <b>Totals</b> checkbox in the Data bar when using <b>Use Totals (Recommended)</b> in the Plot tab, or switch to <b>Sum Visible Rows Only</b>.</li>
+<li><b>Sparkline:</b> The sparkline always plots visible rows only. Customize its style in the Sparkline tab.</li>
+<li><b>Scope note:</b> This visual displays one primary measure (<code>measures[0]</code>) and doesn't compute a second-measure comparison or variance percentage.</li>
 </ul>
 <br>
 <a href="">
@@ -208,23 +207,21 @@ Displays a primary metric with a secondary comparison value, percentage variance
 
 **🔗 CDN Link -** https://viz.mentoree.eu/table_modern_viz.js
 
-**📊 What it does**
-Enterprise-grade data grid designed for advanced reporting within Looker, supporting complex row hierarchies, nested subtotals, and in-cell visual analytics to make dense datasets readable at a glance.
+**📊 What it does**  
+Reporting grid for dense datasets with expandable row hierarchies, subtotals, grouped headers, sticky columns, and in-cell visual analytics.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>Multi-Level Row Hierarchy</b> - Supports a tree-grouping similar to SAP BO with expandable and collapsible sections for deep navigation and ANY subtotal aggregations</li>
-<li><b>In-Cell Visual Analytics</b> - Embed customizable bar charts or heatmaps directly within cells to highlight performance distribution instantly</li>
-<li><b>Smart Period-over-Period</b> - Built-in comparison logic with automatic color-coded trend arrows and percentage delta calculations</li>
-<li><b>Advanced Frozen Column Logic</b> - Sticky first-column and header-row support that maintains background colors and striping during horizontal scrolls</li>
-<li><b>Column Grouping</b> - Define custom "Master Headers" to group multiple measures or dimensions under a shared category title</li>
-<li><b>Semantic Data Chips</b> - Transform status text into colorful "pills" based on custom match rules like "Success", "Warning", or "Failed"</li>
-<li><b>Dynamic Pagination</b> - High-speed client-side pagination that intelligently respects subtotal groupings and hierarchies to prevent data fragmentation</li>
-<li><b>Pro Theme Library</b> - Includes pre-built themes for Google, Looker, and Dark Mode for instant brand alignment without manual CSS</li>
-<li><b>Native Integration</b> - Full support for Looker drill menus, custom field formatting, and pivot row or grand totals</li>
-<li><b>No external dependencies</b> - works on all Looker deployments</li>
+<li><b>Multi-level row hierarchy</b> - expandable SAP BO-style tree grouping with client-side subtotals and grand totals</li>
+<li><b>In-cell visual analytics</b> - bar charts and heatmaps (including hierarchy-sensitive peer scaling) directly inside cells</li>
+<li><b>Comparisons</b> - metric-vs-metric or period-over-period deltas with color-coded trend arrows</li>
+<li><b>Sticky columns and live search</b> - freeze the first column and header row, plus table-wide and per-column filters</li>
+<li><b>Column grouping and data chips</b> - group columns under master headers and style status values as colored pills</li>
+<li><b>Client-side pagination</b> - keeps subtotal groups intact across pages</li>
+<li><b>Built-in themes</b> - Custom, Google, Looker, Professional, Ocean, Forest, Red, Yellow, and Dark</li>
+<li><b>No external dependencies</b> - works on all Looker deployments, with LookML drill menus and pivot support</li>
 </ul>
 </details>
 
@@ -232,10 +229,10 @@ Enterprise-grade data grid designed for advanced reporting within Looker, suppor
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Specific Column Targeting:</b> When configuring "Cell Bars", "Data Chips", or "Comparison Fields", you must use the full <code>view_name.field_name</code> syntax (e.g., <code>orders.count</code>) or the column header name if renamed.</li>
-<li><b>Hierarchies:</b> Enable "BO-Style Hierarchy" in the "Plot" tab. Enter your dimensions in the "Hierarchy Levels" input (comma-separated, e.g., <code>brand, category</code>) to create expandable tree rows.</li>
-<li><b>Subtotals:</b> For subtotals to appear, you must have the "Subtotals" checkbox enabled in the native Looker Data bar <b>AND</b> enable "Standard Subtotals" in the viz options.</li>
-<li><b>Comparison Mode:</b> To enable Period-over-Period (PoP) arrows, select "Comparison Mode" in the Series tab and define the "Period Offset" (usually -1 for the previous column).</li>
+<li><b>Column Targeting:</b> For cell bars, heatmaps, data chips, or comparison fields, use full <code>view_name.field_name</code> syntax (e.g., <code>products.category</code>).</li>
+<li><b>Hierarchies:</b> Enable <b>BO-Style Hierarchy</b> in the Plot tab and enter comma-separated dimensions in <b>Hierarchy Levels</b> (e.g., <code>products.category,products.department</code>).</li>
+<li><b>Subtotals &amp; Row Totals:</b> Subtotals, pivot row totals, and grand totals are computed client-side over returned rows, so Looker's native Totals, Subtotals, and Row Totals checkboxes can stay off. Watch the 5,000-row limit on large queries so totals stay complete.</li>
+<li><b>Comparison Mode:</b> Enable comparisons in the Series tab and set <b>Period Offset</b> (typically <code>-1</code> for the previous column).</li>
 </ul>
 <br>
 <a href="https://www.veed.io/view/2b4fb719-4488-418b-af99-62c10c4a9f2c?panel=share" target="_blank">
@@ -249,22 +246,19 @@ Enterprise-grade data grid designed for advanced reporting within Looker, suppor
 
 **🔗 CDN Link -** https://viz.mentoree.eu/map_combo_3d_mapbox.js
 
-**📊 What it does**
-High-performance geospatial visualization that enables multi-layered 3D storytelling by allowing users to overlay up to four independent data layers—such as 3D columns, choropleths, and heatmaps—on a single interactive map. 
+**📊 What it does**  
+Multi-layer 3D map (Mapbox GL JS + deck.gl) that overlays up to four independent layers, such as choropleths, 3D columns, points, bubbles, icons, and heatmaps, in one view.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>Dynamic Layer Configuration</b> - Access multiple prebuilt region maps (US, EU, UK) or input a custom GeoJSON URL directly in the UI settings without needing LookML updates</li>
-<li><b>4-Layer Compositing</b> - Mix and match different visualization types, such as a Heatmap under 3D Columns, within a single view</li>
-<li><b>Intelligent 3D Extrusion</b> - Automatically scales column or region height based on measure values for instant density analysis</li>
-<li><b>Hybrid Printing Logic</b> - Features a static map fallback to capture high-resolution imagery for PDF reports while remaining interactive in-browser</li>
-<li><b>Preloaded GeoJSON Library</b> - Built-in support for US States, World Countries, and major European regions with custom URL support</li>
-<li><b>Professional Icon Suite</b> - Over 20 built-in presets (factories, trucks, oil rigs) with support for custom image URLs and billboard controls</li>
-<li><b>Pivot-Aware Tooltips</b> - Dynamically generates detailed breakdowns of pivoted data and "total" summaries directly in the hover-state</li>
-<li><b>Interactive Drill Menus</b> - Full support for native Looker drill links across all layer types and pivot values</li>
-<li><b>⚠️ External dependency:</b> Requires <code>api.mapbox.com</code> and <code>unpkg.com</code> domain access</li>
+<li><b>4-layer compositing</b> - combine choropleths, 3D columns, points, bubbles, icons, and heatmaps on one map</li>
+<li><b>Built-in and custom regions</b> - includes World, US States, Europe Major Combined, France, Germany, UK, and Spain, or any custom GeoJSON/TopoJSON URL (samples in <code>99_ASSETS/01_Maps/</code>)</li>
+<li><b>3D extrusion and custom icons</b> - scale column height by measure value and pick preset or custom icon URLs</li>
+<li><b>PDF export fallback</b> - uses a Mapbox Static Images fallback for printing while staying interactive in the browser</li>
+<li><b>Pivot-aware tooltips and drill menus</b> - supports LookML drill links across layers and pivoted values</li>
+<li><b>⚠️ External dependency:</b> requires WebGL, a Mapbox public token, <code>api.mapbox.com</code>, <code>unpkg.com</code>, and <code>cdn.jsdelivr.net</code> (plus optional map/icon domains listed in Set Up)</li>
 </ul>
 </details>
 
@@ -272,10 +266,10 @@ High-performance geospatial visualization that enables multi-layered 3D storytel
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Mapbox Token:</b> This visual <b>requires</b> a valid Mapbox public token entered in the "Plot" tab to render the base map tiles.</li>
-<li><b>Layer Configuration:</b> You can configure up to 4 layers. Use "Layer 1 Type", "Layer 2 Type", etc., to define if data should appear as 3D Columns, Choropleths (Regions), or Icons.</li>
-<li><b>Data Mapping:</b> In the "Layer N Dimension Indices" field, enter the <b>index number</b> of the dimension you want to use (e.g., <code>0</code> for the first dimension, <code>1</code> for the second). Do not use field names here.</li>
-<li><b>Custom Regions:</b> To use a custom map, set "Region Map Source" to "Custom URL" and paste a direct link to a GeoJSON/TopoJSON file (e.g., hosted on GitHub raw or a public bucket).</li>
+<li><b>Mapbox Token:</b> Enter a URL-restricted Mapbox <b>public</b> token (<code>pk.*</code>) in the Plot tab. Never use a secret token (<code>sk.*</code>), because Looker stores custom viz options in plaintext.</li>
+<li><b>Layer Configuration:</b> Enable up to 4 layers in the Layers tab and pick each <b>Layer N Type</b>.</li>
+<li><b>Data Mapping:</b> Enter <b>0-based index numbers</b> in <b>Dimension Indices</b> and <b>Measure Indices</b> (e.g., <code>0</code> for the first field, not the field name). Update indices if you add or remove fields.</li>
+<li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
 <a href="" target="_blank">
@@ -289,21 +283,17 @@ High-performance geospatial visualization that enables multi-layered 3D storytel
 
 **🔗 CDN Link -** https://viz.mentoree.eu/single_value_picture.js  
 
-**📊 What it does** Displays two key metrics overlaid on almost ANY customizable images you have access to and compare their variance.
+**📊 What it does**  
+Overlays two key metrics (and their percentage ratio) on customizable background and foreground images.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>Native LookML drill fields</b> on both primary and secondary values</li>
-<li><b>Customizable background and drop images</b> via URL for complete brand alignment</li>
-<li><b>Dual-metric display</b> with automatic or manual percentage calculation</li>
-<li><b>Flexible positioning controls</b> for both drops with independent sizing</li>
-<li><b>Image opacity controls</b> for layered visual effects</li>
-<li><b>Non-clickable images</b> to prevent accidental navigation - only metrics are interactive</li>
-<li><b>Responsive design</b> that scales beautifully across dashboard sizes</li>
-<li><b>Multiple calculation modes:</b> Secondary/Primary ratio or use a third measure for percentages</li>
-<li><b>No external dependencies</b> - works on all Looker deployments</li>
+<li><b>Native LookML drill menus</b> on both primary and secondary values (images stay non-clickable)</li>
+<li><b>Customizable visuals</b> - supply any background, primary, and secondary image URLs with independent size, opacity, and X/Y placement</li>
+<li><b>Flexible ratio logic</b> - calculates Secondary / Primary automatically or reads a third measure</li>
+<li><b>No external dependencies by default</b> - falls back to a built-in inline SVG badge when image URLs are left blank</li>
 </ul>
 </details>
 
@@ -311,10 +301,10 @@ High-performance geospatial visualization that enables multi-layered 3D storytel
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Measure Order:</b> This visual reads the <b>first measure</b> as the Primary Value (Big) and the <b>second measure</b> as the Secondary Value (Small).</li>
-<li><b>Custom Images:</b> You can replace the default water drop images by pasting any public image URL into the "Primary/Secondary Image URL" fields in the Plot tab.</li>
-<li><b>Percentage Logic:</b> By default, the percentage is calculated as <code>Secondary / Primary</code>. You can change this to "Use 3rd Measure" in the Formatting tab if you want to provide a pre-calculated LookML variance.</li>
-<li><b>Positioning:</b> Use the X/Y coordinate sliders in the Plot tab to move the numbers and images to fit your specific background image layout.</li>
+<li><b>Measure Order:</b> Uses the <b>first measure</b> as Primary and the <b>second measure</b> as Secondary. No dimensions required.</li>
+<li><b>Custom Images:</b> Paste public HTTPS image URLs into <b>Background</b>, <b>Primary</b>, or <b>Secondary Image URL</b> in the Plot tab (enable CORS headers for PDF export).</li>
+<li><b>Percentage Logic:</b> Defaults to <code>Secondary / Primary</code>. Switch to <b>Use 3rd Measure</b> in the Formatting tab for a pre-calculated LookML percentage.</li>
+<li><b>Positioning:</b> Adjust X/Y coordinates, sizes, and text colors to fit your background and keep contrast readable.</li>
 </ul>
 <br>
 <a href="" target="_blank"><img src="" /></a>
@@ -324,25 +314,25 @@ High-performance geospatial visualization that enables multi-layered 3D storytel
 
 # Contributing
 
-We welcome contributions! If you've built a custom visualization that could benefit the Looker community, please submit a pull request with:
-- The `.js` file in the appropriate category folder
-- A GIF demonstrating the visualization (add to `99_ASSETS/`)
-- Documentation of unique features and configuration options
-- Update to this README with your visualization details
+Contributions are welcome! Open a pull request with:
+- A single-file `.js` visual in the matching category folder (with its `id` aligned to `manifest.lkml`)
+- No bundled third-party commercial libraries (this repo's code is under the [MIT License](./LICENSE))
+- A GIF demonstrating the visualization in `99_ASSETS/`
+- Updated `Unique value` and `How to use` notes in this README
 
-**Have a visualization request?** [Fill this form](https://forms.gle/5XfUnQsxpyVnBbBo8) to let the Google team know if you have a **true need for a visual you can't find** in this repository or in our Looker native portfolio/marketplace.
+**Have a visualization request?** [Fill this form](https://forms.gle/5XfUnQsxpyVnBbBo8) to let us know if you need a **visual that isn't covered** here or in Looker's native portfolio and Marketplace.
 
 ---
 
 # Support
 
-**For questions, issues, or feature requests:**
+**Questions, issues, or feature requests:**
 - 🐛 [Open an issue](https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/issues) on this GitHub repository
-- 💬 Visit the [Looker Community](https://community.looker.com/)
+- 💬 Visit the [Looker category on Google Developer forums](https://discuss.google.dev/c/213)
 - 📚 Check the [Custom Visualizations API documentation](https://github.com/looker-open-source/custom_visualizations_v2/blob/master/docs/api_reference.md)
-- 📝 Review the [step-by-step guide](https://discuss.google.dev/t/create-a-custom-visualization-without-development-skills-using-generative-ai/163652) for creating custom visualizations
+- 📝 Review the [step-by-step guide](https://discuss.google.dev/t/create-a-custom-visualization-without-development-skills-using-generative-ai/163652) for building custom visualizations
 
-**Finding this project useful?** [Fill this form](https://forms.gle/RNjQvsHpTsp9pUn38) to let the Google team know **this project is particularly useful to you and your team** so we can gather more internal resources to work on it.
+**Finding this project useful?** [Fill this form](https://forms.gle/RNjQvsHpTsp9pUn38) so we can prioritize what to build next.
 
 ---
 
