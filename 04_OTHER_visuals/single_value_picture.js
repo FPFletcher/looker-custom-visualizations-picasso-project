@@ -9,6 +9,8 @@
  * 4. Organized Menu Structure (Plot & Formatting tabs)
  */
 
+const DEFAULT_BADGE_IMAGE_URI = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%234285F4' stop-opacity='0.9'/%3E%3Cstop offset='100%25' stop-color='%231A73E8' stop-opacity='0.95'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='100' cy='100' r='92' fill='url(%23g)'/%3E%3C/svg%3E";
+
 looker.plugins.visualizations.add({
   id: "single_value_picture_background",
   label: "Single Value (Picture)",
@@ -63,7 +65,7 @@ looker.plugins.visualizations.add({
     primary_image_url: {
       type: "string",
       label: "Primary Image URL (CDN preferred)",
-      default: "https://static.vecteezy.com/system/resources/thumbnails/044/570/540/small_2x/single-water-drop-on-transparent-background-free-png.png",
+      default: "",
       section: "Plot",
       order: 21
     },
@@ -111,7 +113,7 @@ looker.plugins.visualizations.add({
     secondary_image_url: {
       type: "string",
       label: "Secondary Image URL (CDN preferred)",
-      default: "https://static.vecteezy.com/system/resources/thumbnails/044/570/540/small_2x/single-water-drop-on-transparent-background-free-png.png",
+      default: "",
       section: "Plot",
       order: 31
     },
@@ -535,9 +537,9 @@ looker.plugins.visualizations.add({
     const primarySize = config.primary_Picture_size || 240;
     const secondarySize = config.secondary_Picture_size || 190;
 
-    // Image URLs (Defaults to the water drop image provided)
-    const primaryImageUrl = config.primary_image_url || "https://static.vecteezy.com/system/resources/thumbnails/044/570/540/small_2x/single-water-drop-on-transparent-background-free-png.png";
-    const secondaryImageUrl = config.secondary_image_url || "https://static.vecteezy.com/system/resources/thumbnails/044/570/540/small_2x/single-water-drop-on-transparent-background-free-png.png";
+    // Image URLs (falls back to a self-contained SVG badge when no URL is configured)
+    const primaryImageUrl = config.primary_image_url || DEFAULT_BADGE_IMAGE_URI;
+    const secondaryImageUrl = config.secondary_image_url || DEFAULT_BADGE_IMAGE_URI;
 
     const primaryOpacity = config.primary_image_opacity !== undefined ? config.primary_image_opacity : 1.0;
     const secondaryOpacity = config.secondary_image_opacity !== undefined ? config.secondary_image_opacity : 0.9;

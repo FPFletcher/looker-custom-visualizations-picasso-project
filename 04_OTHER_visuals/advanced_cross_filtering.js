@@ -1,5 +1,5 @@
 looker.plugins.visualizations.add({
-  id: "custom-single-cross-filter",
+  id: "custom-advanced-cross-filter",
   label: "Single Item Cross Filter (0-origin Data Bar)",
 
   // ============================================================

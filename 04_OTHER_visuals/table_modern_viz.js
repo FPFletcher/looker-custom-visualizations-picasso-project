@@ -6,7 +6,7 @@
  */
 
 const visObject = {
-  id: "advanced_table_visual_v23_0",
+  id: "table_modern_viz",
   label: "Advanced Table v23.0",
   options: {
     // ══════════════════════════════════════════════════════════════

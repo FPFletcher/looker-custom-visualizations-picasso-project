@@ -56,9 +56,9 @@ visualization: {
 }
 
 # visualization: {
-#   id: "url-embed-visual"
-#   label: "URL embed"
-#   file: "04_OTHER_visuals/url_embed.js"
+#   id: "url_embed_viz_v2"
+#   label: "URL Embed"
+#   file: "77_EXPERIMENTAL_visuals/url_embed.js"
 # }
 
 visualization: {
@@ -71,11 +71,4 @@ visualization: {
   id: "table_modern_viz"
   label: "Table Modern"
   file: "04_OTHER_visuals/table_modern_viz.js"
-}
-
-visualization: {
-  id: "table_vis"
-  label: "Test"
-  file: "table-viz.js"
-  # Define the visualization parameters
 }

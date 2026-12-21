@@ -82,7 +82,7 @@ const ICONS = {
   "home": "https://img.icons8.com/color/96/home.png",
   "hospital": "https://img.icons8.com/color/96/hospital-3.png",
   "info": "https://img.icons8.com/color/96/info--v1.png",
-  "marker_blue": "https://static.vecteezy.com/system/resources/thumbnails/035/907/415/small/ai-generated-blue-semi-truck-with-trailer-isolated-on-transparent-background-free-png.png",
+  "marker_blue": "https://img.icons8.com/color/96/marker.png",
   "oil_barrel": "https://img.icons8.com/color/96/oil-storage-tank.png",
   "oil_rig": "https://img.icons8.com/color/96/oil-rig.png",
   "pin": "https://img.icons8.com/color/96/marker.png",
@@ -377,7 +377,7 @@ const preloadImage = (type, customUrl) => {
 };
 
 looker.plugins.visualizations.add({
-  id: "map_combo_3d_arcgis_cdn",
+  id: "combo_map_3d_arcgis",
   label: "Combo Map 3D ArcGIS (v58 Hybrid)",
   options: {
     // --- 1. PLOT TAB ---

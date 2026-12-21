@@ -8,7 +8,7 @@
  */
 
 looker.plugins.visualizations.add({
-  id: "treemap_viz",
+  id: "treemap_studio_viz",
   label: "Treemap",
   options: {
     // ========== PLOT SECTION ==========
@@ -588,10 +588,12 @@ looker.plugins.visualizations.add({
 
       parentGroups[parentKey].children[childKey].value += Math.max(0, val);
       parentGroups[parentKey].children[childKey].rawValue += val;
-      if (!parentGroups[parentKey].children[childKey].rendered && rendered) {
-        parentGroups[parentKey].children[childKey].rendered = rendered;
-      }
       parentGroups[parentKey].children[childKey].rows.push(row);
+      if (parentGroups[parentKey].children[childKey].rows.length === 1 && rendered) {
+        parentGroups[parentKey].children[childKey].rendered = rendered;
+      } else {
+        parentGroups[parentKey].children[childKey].rendered = null;
+      }
     });
 
     const result = Object.values(parentGroups).map(parent => {
@@ -1285,10 +1287,12 @@ looker.plugins.visualizations.add({
 
       grouped[safeKey].value += Math.max(0, val);
       grouped[safeKey].rawValue += val;
-      if (!grouped[safeKey].rendered && rendered) {
-        grouped[safeKey].rendered = rendered;
-      }
       grouped[safeKey].children.push(row);
+      if (grouped[safeKey].children.length === 1 && rendered) {
+        grouped[safeKey].rendered = rendered;
+      } else {
+        grouped[safeKey].rendered = null;
+      }
     });
 
     return Object.values(grouped).filter(d => d.value > 0);
