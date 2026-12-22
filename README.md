@@ -20,7 +20,7 @@ For how these visuals are built, read the community [step-by-step guide using Ge
 **One-line step by step:** Paste a CDN link in Admin / Visualizations (quick test) OR fork this repo → connect to Looker via Git → disable unused visuals in `manifest.lkml` → deploy.
 
 **Detailed step by step:**  
-**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `acb958e` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
+**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `7784f4a` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
 
 **_To import and fully own the visualization setup:_**
 1. **Fork or Clone the Repository**
@@ -72,7 +72,7 @@ git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-pro
    > | Visualization | Domains to Allowlist | Third-Party License |
    > | --- | --- | --- |
    > | Bar Chart (Conditional) | `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `code.highcharts.com` (skipped if preloaded via `manifest.lkml` `dependencies`) | [Highcharts](https://www.highcharts.com/license) (not bundled; commercial license applies) |
-   > | 3D Combo Map (Mapbox) | `api.mapbox.com`, `unpkg.com`, `cdn.jsdelivr.net`, plus optional built-in map/icon domains (`raw.githubusercontent.com`, `martinjc.github.io`, `img.icons8.com`, `wsrv.nl`) | [Mapbox](https://www.mapbox.com/legal/tos); deck.gl & TopoJSON (OSS) |
+   > | Combo Map (2D & 3D) | Keyless 2D (default): boundary data via `cdn.jsdelivr.net` / `unpkg.com` (plus optional European region/icon domains: `raw.githubusercontent.com`, `martinjc.github.io`, `img.icons8.com`, `wsrv.nl`). Optional 3D adds `api.mapbox.com` and `unpkg.com` (deck.gl). | Boundary data & deck.gl (OSS); optional 3D uses [Mapbox](https://www.mapbox.com/legal/tos) |
    >
    > - Contact your network team to allowlist these domains before deploying if needed.
    > - Third-party libraries are loaded at runtime and are not covered by this repo's [MIT License](./LICENSE).
@@ -91,7 +91,7 @@ git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-pro
 ## Treemap
 ![STUDIO Treemap visualization](./99_ASSETS/STUDIO_treemap.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/treemap.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/treemap.js<br>
 <sub>ID: `treemap_studio_viz` · Optional SRI hash: `sha384-vEOycj853+NcQRHP8a8bsGASqdbKIt1z6D8qeNEjkgYOl9oIzPZU6zV0EFMJwL6f`</sub>
 
 **📊 What it does**  
@@ -129,7 +129,7 @@ Displays flat or nested hierarchical data as proportionally sized rectangles. Su
 ## Bar Chart (Conditional Formatting)
 ![STUDIO Bar Chart _Conditional_visualization](./99_ASSETS/STUDIO_bar_chart_conditional.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/bar_chart_conditional.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/bar_chart_conditional.js<br>
 <sub>ID: `bar_chart_conditional_formatting_viz` · Optional SRI hash: `sha384-D8BVRs5twdUUb7UXCk5+uhwociyPPMR9jPo890yqpG9HXoKsE8tKq95C9HRGAUih`</sub>
 
 **📊 What it does**  
@@ -168,7 +168,7 @@ Column, bar, area, or line chart with priority-based conditional formatting, sta
 ## Scorecard with Sparkline
 ![STUDIO Scorecard visualization](./99_ASSETS/STUDIO_scorecard.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/scorecard_sparkline.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/scorecard_sparkline.js<br>
 <sub>ID: `scorecard_sparkline_viz` · Optional SRI hash: `sha384-YHPqtkDup7pH/l5/yqlfRH0otkj2RUGsKq5BD9/E/Z4cFZtRaO2TIg68P3zdHUfX`</sub>
 
 **📊 What it does**  
@@ -205,7 +205,7 @@ Displays a single headline metric paired with an optional inline area or line sp
 ## Advanced Modern Table
 ![Advanced Table visualization](./99_ASSETS/OTHER_table_modern_viz.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/table_modern_viz.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/table_modern_viz.js<br>
 <sub>ID: `table_modern_viz` · Optional SRI hash: `sha384-mAl89dMpBKVuKw3JUUsourWtVHjxMoiDoAiPyRnQr2BS9lxZFr8UG8LulFDAnlgm`</sub>
 
 **📊 What it does**  
@@ -244,25 +244,24 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 
 ---
 
-## 3D Combo Map
-![3D Combo Map visualization](./99_ASSETS/OTHER_map_combo_3d_mapbox.gif)
+## Combo Map (2D & 3D)
+![Combo Map 2D and 3D visualization](./99_ASSETS/OTHER_map_combo_3d_mapbox.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/map_combo_3d_mapbox.js<br>
-<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-+6yw//vAlm2hSGWEZA7/XM1uxW9rkZf4ZxhVMAKn7P1j9NUFk4NkPXGkU4RoRHio`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/map_combo_3d_mapbox.js<br>
+<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-pE5qFVFjHgI6p+mO1l6kJwKD2y6AzbzLt0rWSxYcOyBPRoJR20WnbHQPFpjxYEPq`</sub>
 
 **📊 What it does**  
-Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key or WebGL.
+Overlay up to four interactive map layers in keyless 2D right out of the box (no Mapbox key or WebGL required), or add a Mapbox public token to unlock tilted 3D columns and live vector or satellite basemaps.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
-<li><b>4-layer compositing</b> - combine choropleths, 3D columns, points, bubbles, icons, and heatmaps on one map</li>
-<li><b>Built-in and custom regions</b> Auto-detect matches countries, US states and supported regions in France, Germany, Italy, Spain and England. Manual sources and custom GeoJSON or TopoJSON remain available.</li>
-<li><b>3D extrusion and custom icons</b> - scale column height by measure value and pick preset or custom icon URLs</li>
-<li><b>PDF export fallback</b> - uses a Mapbox Static Images fallback for printing while staying interactive in the browser</li>
-<li><b>Pivot-aware tooltips and drill menus</b> - supports LookML drill links across layers and pivoted values</li>
-<li><b>⚠️ External dependency:</b> 2D loads US boundaries from <code>cdn.jsdelivr.net</code>. 3D requires WebGL 2, a Mapbox public token, <code>api.mapbox.com</code>, <code>unpkg.com</code>, and <code>cdn.jsdelivr.net</code> (plus optional map/icon domains listed in Set Up)</li>
+<li><b>Keyless multi-layer 2D by default (Auto mode)</b> - starts immediately with zero API key and zero WebGL, upgrading automatically to 3D Mapbox when a public token is entered (or falling back gracefully to 2D if WebGL 2 is unavailable)</li>
+<li><b>All 6 layer types in both 2D and 3D</b> - combine choropleths, columns (3D extruded or 2D vertical bars), points, value-sized bubbles, preset/custom icons, and heatmaps (2D canvas density in 2D, Deck.GL in 3D)</li>
+<li><b>Local Auto-detect &amp; custom regions</b> - automatically matches countries, US states (Albers USA with AK/HI inset in 2D), major regions in France, Germany, Italy, Spain, and England, or lat/lng points with a world coastline backdrop; manual sources and custom GeoJSON/TopoJSON URLs remain available</li>
+<li><b>Pivot-aware tooltips, on-map labels, and LookML drill menus</b> - full legend value ranges, Z-index stacking, pan/zoom, and crisp PDF export in both 2D and 3D</li>
+<li><b>⚠️ External dependency:</b> 2D loads public boundary files only (<code>cdn.jsdelivr.net</code>, <code>unpkg.com</code>, plus optional European GeoJSON/icon domains). Optional 3D requires WebGL 2, a Mapbox public token, <code>api.mapbox.com</code>, and <code>unpkg.com</code> (deck.gl)</li>
 </ul>
 </details>
 
@@ -270,15 +269,14 @@ Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>2D US states:</b> Select one state dimension (names or two-letter codes) and one sum or count, without pivots. In <b>Plot → Map display</b>, choose <b>2D US states (no key)</b>. Gray means no data, not zero.</li>
-<li><b>Auto-detect:</b> For Mapbox or ArcGIS 3D, choose <b>Plot → Region Map Source → Auto-detect (match my data)</b>. Matching runs locally. If names are ambiguous, select the source manually.</li>
-<li><b>Mapbox Token:</b> For 3D, enter a URL-restricted Mapbox public token (<code>pk.*</code>) in Plot. Never enter a secret key. Looker stores these options in plain text.</li>
-<li><b>Layer Configuration:</b> Enable up to 4 layers in the Layers tab and pick each <b>Layer N Type</b>.</li>
+<li><b>Instant 2D (No API Key):</b> Leave <b>Plot → Map Display</b> on <b>Auto (3D with Token, 2D Keyless)</b> (or select <b>2D Multi-Layer (No API Key)</b>) and leave <b>Region Map Source</b> on <b>Auto-detect (match my data)</b>. All four layers, pivots, heatmaps, 2D vertical bars, and native LookML drill menus work immediately.</li>
+<li><b>Upgrade to 3D:</b> Paste a URL-restricted Mapbox public token (<code>pk.*</code>) into <b>Plot → Mapbox Token (3D only)</b>. Never enter a secret key; Looker stores chart options in plain text.</li>
+<li><b>Layer Configuration:</b> Enable up to 4 layers in the Layers tab, pick each <b>Layer N Type</b> (including <b>Columns (3D / 2D Vertical)</b> and <b>Heatmap (Sum Density)</b>), and set <b>Z-Index</b> to control stacking order.</li>
 <li><b>Data Mapping:</b> Enter <b>0-based index numbers</b> in <b>Dimension Indices</b> and <b>Measure Indices</b> (e.g., <code>0</code> for the first field, not the field name). Update indices if you add or remove fields.</li>
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated 3D Combo Map walkthrough" /><br>Download the 3D Combo Map walkthrough (MP4, 2:51)</a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map (2D &amp; 3D) walkthrough" /><br>Download the Combo Map (2D &amp; 3D) walkthrough (MP4, 2:51)</a>
 </details>
 
 ---
@@ -286,7 +284,7 @@ Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key
 ## Single Value with Picture
 ![OTHER Value with Picture visualization](./99_ASSETS/OTHER_single_value_picture.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/single_value_picture.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/single_value_picture.js<br>
 <sub>ID: `single_value_picture_background` · Optional SRI hash: `sha384-WNDmKrb3/N4rdBhQBamIa0b27N9OW4tsULTa606hcRPsCPoN/kcLsxI4OnBECCFX`</sub>
 
 **📊 What it does**  
