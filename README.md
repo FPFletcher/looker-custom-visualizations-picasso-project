@@ -276,7 +276,7 @@ Overlay up to four interactive map layers in keyless 2D right out of the box (no
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map (2D &amp; 3D) walkthrough" /><br>Download the Combo Map (2D &amp; 3D) walkthrough (MP4, 2:51)</a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map (2D &amp; 3D) walkthrough" /><br>Download the Combo Map (2D &amp; 3D) walkthrough (MP4, 2:54)</a>
 </details>
 
 ---
