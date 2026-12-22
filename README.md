@@ -121,7 +121,7 @@ Displays flat or nested hierarchical data as proportionally sized rectangles. Su
 <li><b>Others Grouping:</b> Turn on <b>Group Small Items into 'Others'</b> and adjust <b>Others Threshold %</b> (0.1% to 10%) in the Plot tab.</li>
 </ul>
 <br>
-<a href="" /></a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/Treemap.mp4"><img src="./99_ASSETS/02_Videos/Treemap.png" width="480" alt="Download the narrated Treemap walkthrough (3:06)" /><br>Download the Treemap walkthrough (MP4, 3:06)</a>
 </details>
 
 ---
