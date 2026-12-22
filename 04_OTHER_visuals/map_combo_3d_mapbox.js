@@ -739,7 +739,9 @@ looker.plugins.visualizations.add({
     const updateId = this._updateId = {};
     this.clearErrors();
 
-    // Normalize missing defaults defensively (Looker omits properties matching default)
+    // Normalize missing defaults defensively (Looker omits properties matching default
+    // and may carry over native chart values such as legend_position: "center").
+    const validLegendPositions = new Set(['top-right', 'bottom-right', 'top-left', 'bottom-left']);
     const effectiveConfig = {
       ...config,
       map_display: config.map_display || 'auto',
@@ -747,7 +749,7 @@ looker.plugins.visualizations.add({
       map_style: config.map_style || 'mapbox://styles/mapbox/dark-v11',
       tooltip_mode: config.tooltip_mode || 'all',
       tooltip_bg_color: config.tooltip_bg_color || '#FFFFFF',
-      legend_position: config.legend_position || 'bottom-right',
+      legend_position: validLegendPositions.has(config.legend_position) ? config.legend_position : 'bottom-right',
       hide_no_data: config.hide_no_data !== undefined ? config.hide_no_data : true,
       show_legend: config.show_legend !== undefined ? config.show_legend : true,
       show_legend_values: Boolean(config.show_legend_values)
@@ -2641,7 +2643,7 @@ looker.plugins.visualizations.add({
       } else if (resolved.type === 'column') {
         const svg = makeSvg(domZ);
         const barW = Math.max(8, Math.min(18, 6 + Math.sqrt(Math.max(100, resolved.radius)) * 0.035));
-        const maxBarH = Math.max(30, Math.min(104, 30 + Math.log10(Math.max(10, resolved.heightScale / 10)) * 16));
+        const maxBarH = Math.max(44, Math.min(92, 46 + Math.log10(Math.max(1, resolved.heightScale)) * 8));
         const colSlot = columnSlotMap.get(resolved.idx) || 0;
         const colCount = columnLayers.length;
         const xOffset = colCount > 1 ? (colSlot - (colCount - 1) / 2) * (barW + 2) : 0;
