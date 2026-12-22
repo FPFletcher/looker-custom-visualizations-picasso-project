@@ -20,7 +20,7 @@ For how these visuals are built, read the community [step-by-step guide using Ge
 **One-line step by step:** Paste a CDN link in Admin / Visualizations (quick test) OR fork this repo → connect to Looker via Git → disable unused visuals in `manifest.lkml` → deploy.
 
 **Detailed step by step:**  
-**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `7784f4a` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
+**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `872c8c7` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
 
 **_To import and fully own the visualization setup:_**
 1. **Fork or Clone the Repository**
@@ -91,7 +91,7 @@ git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-pro
 ## Treemap
 ![STUDIO Treemap visualization](./99_ASSETS/STUDIO_treemap.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/treemap.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/01_STUDIO_visuals/treemap.js<br>
 <sub>ID: `treemap_studio_viz` · Optional SRI hash: `sha384-vEOycj853+NcQRHP8a8bsGASqdbKIt1z6D8qeNEjkgYOl9oIzPZU6zV0EFMJwL6f`</sub>
 
 **📊 What it does**  
@@ -129,7 +129,7 @@ Displays flat or nested hierarchical data as proportionally sized rectangles. Su
 ## Bar Chart (Conditional Formatting)
 ![STUDIO Bar Chart _Conditional_visualization](./99_ASSETS/STUDIO_bar_chart_conditional.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/bar_chart_conditional.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/01_STUDIO_visuals/bar_chart_conditional.js<br>
 <sub>ID: `bar_chart_conditional_formatting_viz` · Optional SRI hash: `sha384-D8BVRs5twdUUb7UXCk5+uhwociyPPMR9jPo890yqpG9HXoKsE8tKq95C9HRGAUih`</sub>
 
 **📊 What it does**  
@@ -168,7 +168,7 @@ Column, bar, area, or line chart with priority-based conditional formatting, sta
 ## Scorecard with Sparkline
 ![STUDIO Scorecard visualization](./99_ASSETS/STUDIO_scorecard.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/01_STUDIO_visuals/scorecard_sparkline.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/01_STUDIO_visuals/scorecard_sparkline.js<br>
 <sub>ID: `scorecard_sparkline_viz` · Optional SRI hash: `sha384-YHPqtkDup7pH/l5/yqlfRH0otkj2RUGsKq5BD9/E/Z4cFZtRaO2TIg68P3zdHUfX`</sub>
 
 **📊 What it does**  
@@ -205,7 +205,7 @@ Displays a single headline metric paired with an optional inline area or line sp
 ## Advanced Modern Table
 ![Advanced Table visualization](./99_ASSETS/OTHER_table_modern_viz.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/table_modern_viz.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/04_OTHER_visuals/table_modern_viz.js<br>
 <sub>ID: `table_modern_viz` · Optional SRI hash: `sha384-mAl89dMpBKVuKw3JUUsourWtVHjxMoiDoAiPyRnQr2BS9lxZFr8UG8LulFDAnlgm`</sub>
 
 **📊 What it does**  
@@ -247,8 +247,8 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 ## Combo Map (2D & 3D)
 ![Combo Map 2D and 3D visualization](./99_ASSETS/OTHER_map_combo_3d_mapbox.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/map_combo_3d_mapbox.js<br>
-<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-pE5qFVFjHgI6p+mO1l6kJwKD2y6AzbzLt0rWSxYcOyBPRoJR20WnbHQPFpjxYEPq`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/04_OTHER_visuals/map_combo_3d_mapbox.js<br>
+<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-3A/lf0TZcePuU30cORS7gwwpzcrWsDKURLBQcxHhbQZxjdAj2vL8pE9dwmtFAlU3`</sub>
 
 **📊 What it does**  
 Overlay up to four interactive map layers in keyless 2D right out of the box (no Mapbox key or WebGL required), or add a Mapbox public token to unlock tilted 3D columns and live vector or satellite basemaps.
@@ -284,7 +284,7 @@ Overlay up to four interactive map layers in keyless 2D right out of the box (no
 ## Single Value with Picture
 ![OTHER Value with Picture visualization](./99_ASSETS/OTHER_single_value_picture.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@7784f4abdba4b44a826691e18849bbc0b9bc2b1d/04_OTHER_visuals/single_value_picture.js<br>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@872c8c723671d9dd009c314cd33f9bd54b9f8678/04_OTHER_visuals/single_value_picture.js<br>
 <sub>ID: `single_value_picture_background` · Optional SRI hash: `sha384-WNDmKrb3/N4rdBhQBamIa0b27N9OW4tsULTa606hcRPsCPoN/kcLsxI4OnBECCFX`</sub>
 
 **📊 What it does**  
