@@ -34,7 +34,8 @@ const loadScript = (src) => {
 };
 
 // Load D3.js immediately
-loadScript("https://d3js.org/d3.v7.min.js");
+const radarReady = typeof d3 !== 'undefined' ? Promise.resolve(true) :
+  loadScript('https://d3js.org/d3.v7.min.js').then(() => typeof d3 !== 'undefined', () => false);
 
 looker.plugins.visualizations.add({
   id: "categorical_radar_viz_jan30",
@@ -83,7 +84,8 @@ looker.plugins.visualizations.add({
 
   // --- CREATE ---
   create: function(element, config) {
-    element.innerHTML = "";
+    element.replaceChildren();
+    if (typeof d3 === 'undefined') return;
 
     // Container Setup
     this.container = d3.select(element)
@@ -128,27 +130,22 @@ looker.plugins.visualizations.add({
 
     this.activeCategory = null;
 
-    // Resize Observer for responsive redrawing
-    this._resizeObserver = new ResizeObserver(() => {
-      // Trigger update if data exists (this relies on Looker calling updateAsync,
-      // but we store the last arguments to force a redraw if needed, or rely on flexbox SVG)
-      // Since SVG is 100% width/height, D3 update is usually needed to recalculate scales.
-      // For simplicity in this pattern, we assume Looker handles the heavy lifting,
-      // but if we stored _lastArgs we could call this.updateAsync(...this._lastArgs).
-    });
-    this._resizeObserver.observe(element);
   },
 
   // --- UPDATE ---
   updateAsync: function(data, element, config, queryResponse, details, done) {
-    // 1. Dependency Check
-    if (typeof d3 === "undefined") {
-      console.log("[Viz] Waiting for D3...");
-      setTimeout(() => this.updateAsync(data, element, config, queryResponse, details, done), 100);
-      return;
-    }
-
     this.clearErrors();
+    // Looker can call create before the dependency has finished loading.
+    if (typeof d3 === 'undefined') {
+      return radarReady.then(loaded => {
+        if (!loaded) {
+          this.addError({ title: 'Radar chart', message: 'Could not load D3 from d3js.org.' });
+          return done();
+        }
+        this.updateAsync(data, element, config, queryResponse, details, done);
+      });
+    }
+    if (!this.mainGroup) this.create(element, config);
 
     // 2. Print Mode Detection
     const isPrint = details && details.print;
@@ -158,14 +155,17 @@ looker.plugins.visualizations.add({
     }
 
     // 3. Data Validation
-    if (!queryResponse.fields.pivots || queryResponse.fields.pivots.length < 2) {
+    if (queryResponse?.fields?.pivots?.length !== 2 || !queryResponse.fields.measures?.length) {
       this.addError({
         title: "Configuration Error",
-        message: "This chart requires 2 pivots (e.g., State > City)."
+        message: "This chart requires 2 pivots (e.g., State > City) and a measure."
       });
-      return;
+      return done();
     }
-    if (data.length === 0) return;
+    if (!data?.length || !queryResponse.pivots?.length) {
+      this.addError({ title: 'No data', message: 'Run the query with non-empty pivot values.' });
+      return done();
+    }
 
     // 4. Data Processing
     const row = data[0];
@@ -184,16 +184,16 @@ looker.plugins.visualizations.add({
     }
 
     let processedAxes = [];
-    let categoryMap = {};
+    const categoryMap = Object.create(null);
 
     // Flatten Pivot Data
     rawPivots.forEach((pivot) => {
       const outerVal = pivot.data[pivotFields[0].name]; // Outer Ring (Category)
       const innerVal = pivot.data[pivotFields[1].name]; // Radar Axes
-      const cell = row[measureName][pivot.key];
+      const cell = row[measureName]?.[pivot.key];
 
-      const value = cell.value !== null ? cell.value : 0;
-      const rendered = cell.rendered || value;
+      const value = Number(cell?.value) || 0;
+      const rendered = cell?.rendered ?? value;
 
       if (!categoryMap[outerVal]) {
         categoryMap[outerVal] = {
@@ -215,6 +215,7 @@ looker.plugins.visualizations.add({
     });
 
     const categories = Object.values(categoryMap);
+    if (!categories.some(category => category.id === this.activeCategory)) this.activeCategory = null;
 
     // Dimensions
     const width = element.clientWidth;
@@ -243,7 +244,7 @@ looker.plugins.visualizations.add({
       if (count === 0) return { angleMap: {}, activeAxes: [] };
 
       const slice = (2 * Math.PI) / count;
-      let angleMap = {};
+      const angleMap = Object.create(null);
 
       activeAxes.forEach((d, i) => {
         angleMap[d.id] = i * slice - Math.PI / 2;

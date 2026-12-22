@@ -1,64 +1,57 @@
 looker.plugins.visualizations.add({
-  id: "table_vis",
-  label: "Table",
+  id: 'table_vis',
+  label: 'Table',
   options: {
-  table_title: {
-    type: “string”,
-    label: “Table Title”,
-    default: “My Table”
+    table_title: { type: 'string', label: 'Table Title', default: 'My Table' }
+  },
+
+  create: function(element) {
+    element.style.overflow = 'auto';
+  },
+
+  updateAsync: function(data, element, config, queryResponse, details, done) {
+    try {
+      this.clearErrors();
+      element.replaceChildren();
+      const fields = queryResponse?.fields;
+      const dimensions = fields?.dimension_like || fields?.dimensions || [];
+      const measures = fields?.measure_like || fields?.measures || [];
+      const columns = dimensions.map(field => ({ field }));
+      const pivots = queryResponse?.pivots || [];
+      for (const field of measures) {
+        if (pivots.length) {
+          for (const pivot of pivots) columns.push({ field, pivot });
+        } else {
+          columns.push({ field });
+        }
+      }
+      if (!columns.length || !data?.length) {
+        this.addError({ title: 'No data', message: 'Run a query with at least one field and one row.' });
+        return;
+      }
+      const append = (parent, tag) => parent.appendChild(document.createElement(tag));
+      const table = append(element, 'table');
+      if (config?.table_title) append(table, 'caption').textContent = config.table_title;
+      const header = append(append(table, 'thead'), 'tr');
+      for (const { field, pivot } of columns) {
+        const label = field.label_short || field.label || field.name;
+        append(header, 'th').textContent = pivot ? `${label}: ${pivot.key}` : label;
+      }
+      const body = append(table, 'tbody');
+      for (const record of data) {
+        const row = append(body, 'tr');
+        for (const { field, pivot } of columns) {
+          const cell = pivot ? record[field.name]?.[pivot.key] : record[field.name];
+          const td = append(row, 'td');
+          td.textContent = cell?.rendered ?? cell?.value ?? '';
+          if (cell?.links?.length && typeof LookerCharts !== 'undefined' && LookerCharts.Utils?.openDrillMenu) {
+            td.style.cursor = 'pointer';
+            td.addEventListener('click', event => LookerCharts.Utils.openDrillMenu({ links: cell.links, event }));
+          }
+        }
+      }
+    } finally {
+      done();
+    }
   }
-}
-
-  Create: function(element, config) {
-  // Create a text element and append it to the element
-  Var text = document.createElement(“p”);
-  Text.textContent = “Hello, world!”;
-  Element.appendChild(text);
-}
-
-updateAsync: function(data, element, config, queryResponse, details, done) {
-  // Clear the element of any previous content
-  Element.innerHTML = “”;
-
-  // Create a table element and append it to the element
-  Var table = document.createElement(“table”);
-  Element.appendChild(table);
-
-  // Create a table header and append it to the table element
-  Var tableHeader = document.createElement(“thead”);
-  Table.appendChild(tableHeader);
-
-  // Loop through the queryResponse fields and create table header cells for each field
-  queryResponse.fields.forEach(function(field) {
-    // Create a table header cell and append it to the table header
-    Var headerCell = document.createElement(“th”);
-    tableHeader.appendChild(headerCell);
-
-    // Set the text content of the header cell to the field label
-    headerCell.textContent = field.label;
-  });
-
-  // Create a table body and append it to the table element
-  Var tableBody = document.createElement(“tbody”);
-  Table.appendChild(tableBody);
-
-  // Loop through the data array and create table rows for each record
-  Data.forEach(function(record) {
-    // Create a table row and append it to the table body
-    Var tableRow = document.createElement(“tr”);
-    tableBody.appendChild(tableRow);
-
-    // Loop through the queryResponse fields and create table cells for each field
-    queryResponse.fields.forEach(function(field) {
-      // Create a table cell and append it to the table row
-      Var tableCell = document.createElement(“td”);
-      tableRow.appendChild(tableCell);
-
-      // Set the text content of the table cell to the corresponding value from the record
-      tableCell.textContent = record[field.name].value;
-    });
-  });
-
-  // Call the done function to indicate that the update is complete
-  done();
-}
+});

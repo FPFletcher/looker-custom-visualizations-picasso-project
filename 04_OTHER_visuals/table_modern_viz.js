@@ -5,6 +5,10 @@
  * Fixes: Frozen Column Striping (Sticky Background Logic)
  */
 
+// Looker cells may contain zero, false or null. Only unbox objects, never
+// fall back to the wrapper itself for a falsy value.
+const tableCellValue = cell => cell && typeof cell === 'object' ? cell.value : cell;
+
 const visObject = {
   id: "table_modern_viz",
   label: "Advanced Table v23.0",
@@ -250,7 +254,7 @@ const visObject = {
       sortField: null,
       sortDirection: 'asc',
       sortPivotKey: null,
-      collapsedGroups: {},
+      collapsedGroups: Object.create(null),
       lastSubtotalDimension: null,
       data: [],
       grandTotalRow: null,
@@ -261,7 +265,10 @@ const visObject = {
 
   updateAsync: function (data, element, config, queryResponse, details, done) {
     this.clearErrors();
-    if (!queryResponse || !queryResponse.fields || !data || data.length === 0) { done(); return; }
+    if (!queryResponse?.fields || !data?.length) {
+      this.container.textContent = 'No data to display';
+      return done();
+    }
 
     this.currentConfig = config;
 
@@ -312,7 +319,7 @@ const visObject = {
 
     const currentKey = config.enable_bo_hierarchy ? config.hierarchy_dimensions : config.subtotal_dimension;
     if (currentKey && this.state.lastSubtotalDimension !== currentKey) {
-      this.state.collapsedGroups = {};
+      this.state.collapsedGroups = Object.create(null);
       this.state.lastSubtotalDimension = currentKey;
       this.state.forceInitialCollapse = true;
       this.state.currentPage = 1;
@@ -329,9 +336,9 @@ const visObject = {
           if (hasPivot && field.is_measure) {
             const cellObj = row[field.name];
             if (!cellObj) return false;
-            return Object.values(cellObj).some(val => String(val.value || val.rendered || '').toLowerCase().includes(filterText));
+            return Object.values(cellObj).some(val => String(val?.value ?? val?.rendered ?? '').toLowerCase().includes(filterText));
           }
-          const cellValue = String(row[field.name]?.value || row[field.name] || '').toLowerCase();
+          const cellValue = String(tableCellValue(row[field.name]) ?? '').toLowerCase();
           return cellValue.includes(filterText);
         });
       });
@@ -342,7 +349,7 @@ const visObject = {
         const filterText = this.state.columnFilters[fieldName];
         if (filterText) {
           processedData = processedData.filter(row => {
-            const cellValue = String(row[fieldName]?.value || row[fieldName] || '').toLowerCase();
+            const cellValue = String(tableCellValue(row[fieldName]) ?? '').toLowerCase();
             return cellValue.includes(filterText);
           });
         }
@@ -437,7 +444,7 @@ const visObject = {
   },
 
   recursiveSort: function(flatData, field, direction, pivotKey) {
-      const groups = {};
+      const groups = Object.create(null);
       flatData.forEach(row => {
           const p = row.__parentPath || "";
           if(!groups[p]) groups[p] = [];
@@ -543,10 +550,10 @@ const visObject = {
     const result = [];
     const groupData = (rows, level, parentPath) => {
       const field = fields[level];
-      const groups = {};
+      const groups = Object.create(null);
       rows.forEach(row => {
-        let val = row[field];
-        let key = (val && typeof val === 'object') ? (val.value || val.rendered || 'null') : (val || 'null');
+        const val = row[field];
+        const key = String(tableCellValue(val) ?? val?.rendered ?? 'null') || 'null';
         if (!groups[key]) groups[key] = [];
         groups[key].push(row);
       });
@@ -568,7 +575,7 @@ const visObject = {
               sub[m.name][pv.key] = { value: sum, rendered: this.formatMeasure(sum, m, config) };
             });
           } else {
-            let sum = groups[key].reduce((acc, r) => acc + Number((r[m.name]?.value || r[m.name]) || 0), 0);
+            const sum = groups[key].reduce((acc, r) => acc + Number(tableCellValue(r[m.name]) ?? 0), 0);
             sub[m.name] = { value: sum, rendered: this.formatMeasure(sum, m, config) };
           }
         });
@@ -587,11 +594,11 @@ const visObject = {
 
   calculateStandardSubtotals: function (data, field, measures, config, dims) {
     const result = [];
-    const groups = {};
+    const groups = Object.create(null);
     const groupOrder = [];
     data.forEach(row => {
-      let val = row[field];
-      let key = (val && typeof val === 'object') ? (val.value || 'null') : (val || 'null');
+      const val = row[field];
+      const key = String(tableCellValue(val) ?? 'null') || 'null';
       if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
       groups[key].push(row);
     });
@@ -612,7 +619,7 @@ const visObject = {
             sub[m.name][pv.key] = { value: sum, rendered: this.formatMeasure(sum, m, config) };
           });
         } else {
-          let sum = groups[key].reduce((acc, r) => acc + Number((r[m.name]?.value || r[m.name]) || 0), 0);
+          const sum = groups[key].reduce((acc, r) => acc + Number(tableCellValue(r[m.name]) ?? 0), 0);
           sub[m.name] = { value: sum, rendered: this.formatMeasure(sum, m, config) };
         }
       });
@@ -669,14 +676,14 @@ const visObject = {
     if (!operator) return null;
     const ruleValue = config[`${rulePrefix}_value`];
 
-    let cleanCellValue = String(cellValue || '').replace(/[$,€£ ]/g, '');
-    let cleanRuleValue = String(ruleValue || '').replace(/[$,€£ ]/g, '');
+    let cleanCellValue = String(cellValue ?? '').replace(/[$,€£ ]/g, '');
+    let cleanRuleValue = String(ruleValue ?? '').replace(/[$,€£ ]/g, '');
 
     const numericCell = parseFloat(cleanCellValue);
     const numericRule = parseFloat(cleanRuleValue);
 
-    const stringCell = String(cellValue || '').toLowerCase();
-    const stringRule = String(ruleValue || '').toLowerCase();
+    const stringCell = String(cellValue ?? '').toLowerCase();
+    const stringRule = String(ruleValue ?? '').toLowerCase();
 
     let matches = false;
     if (operator === 'contains') {
@@ -721,7 +728,13 @@ const visObject = {
     const total = { __isGrandTotal: true, __level: -1 };
     if (dimensions.length > 0) total[dimensions[0].name] = { value: config.grand_total_label, rendered: config.grand_total_label };
     measures.forEach(m => {
-      let sum = rawData.reduce((acc, r) => acc + Number((r[m.name]?.value || r[m.name]) || 0), 0);
+      // Native totals preserve distinct counts, averages and rows beyond the query limit.
+      const native = this.queryResponse?.totals_data?.[m.name];
+      if (native != null && (typeof native !== 'object' || 'value' in native)) {
+        total[m.name] = typeof native === 'object' ? native : { value: native };
+        return;
+      }
+      const sum = rawData.reduce((acc, r) => acc + Number(tableCellValue(r[m.name]) ?? 0), 0);
       total[m.name] = { value: sum, rendered: this.formatMeasure(sum, m, config) };
     });
     return total;
@@ -734,6 +747,11 @@ const visObject = {
     measures.forEach(m => {
       total[m.name] = {};
       this.pivotValues.forEach(pv => {
+        const native = this.queryResponse?.totals_data?.[m.name]?.[pv.key];
+        if (native != null) {
+          total[m.name][pv.key] = typeof native === 'object' ? native : { value: native };
+          return;
+        }
         let sum = 0;
         rawData.forEach(r => {
           const cell = r[m.name] && r[m.name][pv.key];
@@ -1117,13 +1135,13 @@ const visObject = {
           const rowFields = String(config.row_conditional_field).split(',').map(s => s.trim());
           let ruleMatched = false;
           for (const fieldName of rowFields) {
-            const val = row[fieldName]?.value || row[fieldName];
+            const val = tableCellValue(row[fieldName]);
             const r1Bg = this.evaluateConditionalRule(val, config, 'row_rule_1', 'bg');
             if (r1Bg) { bg = `background:${r1Bg} !important;`; ruleMatched = true; break; }
           }
           if (!ruleMatched) {
             for (const fieldName of rowFields) {
-              const val = row[fieldName]?.value || row[fieldName];
+              const val = tableCellValue(row[fieldName]);
               const r2Bg = this.evaluateConditionalRule(val, config, 'row_rule_2', 'bg');
               if (r2Bg) { bg = `background:${r2Bg} !important;`; break; }
             }
@@ -1242,7 +1260,7 @@ const visObject = {
     const hasCustomFormat = !!(config.enable_custom_field_formatting && customFormat && String(customFormat).trim() !== '');
     if (hasCustomFormat) {
       rendered = this.formatMeasure(val, field, config);
-    } else if (isSubtotalOrGrandTotal && (field.is_measure || field.type === 'number' || field.type === 'count')) {
+    } else if (isSubtotalOrGrandTotal && !cell?.rendered && (field.is_measure || field.type === 'number' || field.type === 'count')) {
       rendered = this.formatMeasure(val, field, config);
     }
 
@@ -1525,7 +1543,7 @@ const visObject = {
       const toggleAllBtn = e.target.closest('.expand-collapse-btn');
       if (toggleAllBtn) {
         const hasCollapsed = Object.keys(self.state.collapsedGroups).length > 0;
-        if (hasCollapsed) self.state.collapsedGroups = {};
+        if (hasCollapsed) self.state.collapsedGroups = Object.create(null);
         else self.state.fullProcessedData.forEach(row => { if (row.__isSubtotal) self.state.collapsedGroups[row.__groupValue] = true; });
         self.updateAsync(self.state.data, self.container.parentElement, config, self.queryResponse, {}, () => { });
         return;

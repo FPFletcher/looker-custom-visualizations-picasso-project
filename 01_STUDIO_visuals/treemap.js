@@ -457,9 +457,20 @@ looker.plugins.visualizations.add({
       return;
     }
 
+    if (queryResponse.fields.pivots?.length) {
+      this.addError({ title: 'Treemap', message: 'Move pivot fields into dimensions to group the treemap.' });
+      return done();
+    }
+
     this._container.style.backgroundColor = config.background_color;
     this._queryResponse = queryResponse;
     this._config = config;
+    // A refreshed query may no longer contain the selected branch.
+    if (this._drillStack.length && (this._dimensions?.some((d, i) => d.name !== dimensions[i]?.name) ||
+        !data.some(row => this._drillStack.every((key, i) =>
+          String(row[dimensions[i]?.name]?.value ?? '∅ Null') === key)))) {
+      this._drillStack = [];
+    }
     this._allData = data;
     this._measureField = measures[0];
     this._dimensions = dimensions;
@@ -485,7 +496,7 @@ looker.plugins.visualizations.add({
       this._lastDimensionCount = dimensions.length;
     }
 
-    this.drawTreemap(data, config, queryResponse);
+    this.drawTreemap(null, config, queryResponse);
     done();
   },
 
@@ -549,7 +560,7 @@ looker.plugins.visualizations.add({
     const parentDim = dimensions[0].name;
     const childDim = dimensions[1].name;
 
-    const parentGroups = {};
+    const parentGroups = Object.create(null);
 
     data.forEach(row => {
       const pRaw = row[parentDim].value;
@@ -565,7 +576,7 @@ looker.plugins.visualizations.add({
           name: parentKey,
           value: 0,
           rawValue: 0,
-          children: {},
+          children: Object.create(null),
           childrenArray: [],
           rows: []
         };
@@ -859,7 +870,7 @@ looker.plugins.visualizations.add({
           childRectEl.addEventListener('click', (e) => {
             e.stopPropagation();
 
-            if (this._config.enable_drill_down) {
+            if (this._config.enable_drill_down && (child.isOthers || this._dimensions.length > 2)) {
               if (child.isOthers) {
                 this._drillStack.push(parent.name);
                 this.drawTreemap(child.rows, this._config, this._queryResponse);

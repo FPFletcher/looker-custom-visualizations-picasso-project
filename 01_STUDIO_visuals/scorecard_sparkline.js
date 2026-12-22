@@ -193,7 +193,7 @@ looker.plugins.visualizations.add({
   create: function(element, config) {
     // Inject CSS styles
     const style = document.createElement('style');
-    style.innerHTML = `
+    style.textContent = `
       .scorecard-container {
         width: 100%;
         height: 100%;
@@ -306,26 +306,22 @@ looker.plugins.visualizations.add({
       document.head.appendChild(style);
     }
 
-    // Create HTML structure
-    element.innerHTML = `
-      <div class="scorecard-container" id="scorecard-container-${Date.now()}">
-        <div class="scorecard-warning" style="display: none;"></div>
-        <div class="scorecard-title"></div>
-        <div class="scorecard-value"></div>
-        <div class="scorecard-sparkline-container">
-          <svg class="scorecard-sparkline-svg" preserveAspectRatio="none">
-          </svg>
-        </div>
-      </div>
-    `;
-
-    // Store references
-    this._container = element.querySelector('.scorecard-container');
-    this._warning = element.querySelector('.scorecard-warning');
-    this._title = element.querySelector('.scorecard-title');
-    this._value = element.querySelector('.scorecard-value');
-    this._sparklineContainer = element.querySelector('.scorecard-sparkline-container');
-    this._sparklineSvg = element.querySelector('.scorecard-sparkline-svg');
+    const appendDiv = (parent, className) => {
+      const div = parent.appendChild(document.createElement('div'));
+      div.className = className;
+      return div;
+    };
+    element.replaceChildren();
+    this._container = appendDiv(element, 'scorecard-container');
+    this._container.id = 'scorecard-container-' + Date.now();
+    this._warning = appendDiv(this._container, 'scorecard-warning');
+    this.hideWarning();
+    this._title = appendDiv(this._container, 'scorecard-title');
+    this._value = appendDiv(this._container, 'scorecard-value');
+    this._sparklineContainer = appendDiv(this._container, 'scorecard-sparkline-container');
+    this._sparklineSvg = this._sparklineContainer.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+    this._sparklineSvg.setAttribute('class', 'scorecard-sparkline-svg');
+    this._sparklineSvg.setAttribute('preserveAspectRatio', 'none');
   },
 
   /**
@@ -349,13 +345,18 @@ looker.plugins.visualizations.add({
     }
 
     // Get fields from query
-    const dimensions = queryResponse.fields.dimension_like;
-    const measures = queryResponse.fields.measure_like;
+    const dimensions = queryResponse.fields?.dimension_like || queryResponse.fields?.dimensions || [];
+    const measures = queryResponse.fields?.measure_like || queryResponse.fields?.measures || [];
 
     if (measures.length === 0) {
       this.showError('At least 1 measure required for the value');
       done();
       return;
+    }
+
+    if (queryResponse.fields.pivots?.length) {
+      this.showError('Remove pivots to show a single measure trend.');
+      return done();
     }
 
     // Apply styles
@@ -367,95 +368,36 @@ looker.plugins.visualizations.add({
     // Get calculation mode
     const calculationMode = config.calculation_mode || 'use_totals';
 
-    // Detect if row limit was reached
-    // Check against common row limits: 10, 50, 100, 500, 5000, 50000
-    const commonRowLimits = [10, 50, 100, 500, 5000, 50000];
-    const rowLimit = queryResponse.row_limit || 500;
-    const rowLimitReached = commonRowLimits.includes(data.length) || data.length >= rowLimit;
-
-    // ============================================
-    // ENHANCED TOTALS DETECTION
-    // ============================================
+    const rowLimit = Number(queryResponse.row_limit);
+    const rowLimitReached = rowLimit > 0 && data.length >= rowLimit;
+    const numeric = value => {
+      const number = Number(typeof value === 'string' ? value.replace(/,/g, '') : value);
+      return Number.isFinite(number) ? number : 0;
+    };
     let totalValue = 0;
     let usingTotals = false;
-    let totalsMethod = 'none';
 
-    // Enhanced debugging - log everything about details
-    console.log('=== TOTALS DEBUG INFO ===');
-    console.log('Calculation Mode:', calculationMode);
-    console.log('Row Limit:', rowLimit);
-    console.log('Row Count:', data.length);
-    console.log('Row Limit Reached:', rowLimitReached);
-    console.log('Details object:', details);
-    console.log('Details type:', typeof details);
-    console.log('Has totals_data?', details && 'totals_data' in details);
-
-    if (details) {
-      console.log('Details keys:', Object.keys(details));
-      if (details.totals_data) {
-        console.log('Totals data:', details.totals_data);
-        console.log('Totals data type:', typeof details.totals_data);
-        console.log('Totals data keys:', Object.keys(details.totals_data));
-      }
-    }
-
-    // Only attempt to use totals if in "use_totals" mode
     if (calculationMode === 'use_totals') {
-      // METHOD 1: Check details.totals_data (most reliable when totals are enabled)
-      if (details && details.totals_data) {
-        console.log('Checking totals_data for measure:', primaryMeasure);
-
-        // Try to get the total value from totals_data
-        if (details.totals_data[primaryMeasure]) {
-          console.log('Found measure in totals_data:', details.totals_data[primaryMeasure]);
-
-          // The value might be directly available or in a nested structure
-          if (typeof details.totals_data[primaryMeasure] === 'object') {
-            if (details.totals_data[primaryMeasure].value !== undefined) {
-              totalValue = details.totals_data[primaryMeasure].value;
-              usingTotals = true;
-              totalsMethod = 'totals_data.value';
-            } else if (details.totals_data[primaryMeasure].rendered !== undefined) {
-              // Sometimes only rendered value is available - try to parse it
-              totalValue = this.parseRenderedValue(details.totals_data[primaryMeasure].rendered);
-              usingTotals = true;
-              totalsMethod = 'totals_data.rendered';
-            }
-          } else if (typeof details.totals_data[primaryMeasure] === 'number') {
-            // Sometimes it's just a direct number
-            totalValue = details.totals_data[primaryMeasure];
-            usingTotals = true;
-            totalsMethod = 'totals_data.direct';
-          }
-        }
+      // Totals can be scalar (including zero) or Looker cells.
+      for (const totals of [details?.totals_data, queryResponse.totals_data]) {
+        const cell = totals?.[primaryMeasure];
+        if (cell == null) continue;
+        const raw = typeof cell === 'object' ? cell.value : cell;
+        if (raw != null) totalValue = numeric(raw);
+        else if (cell.rendered) totalValue = this.parseRenderedValue(cell.rendered);
+        else continue;
+        usingTotals = true;
+        break;
       }
 
-      // METHOD 2: Check if query_response has totals (alternative structure)
-      if (!usingTotals && queryResponse && queryResponse.totals_data) {
-        console.log('Checking queryResponse.totals_data');
-        if (queryResponse.totals_data[primaryMeasure]) {
-          if (typeof queryResponse.totals_data[primaryMeasure] === 'object') {
-            totalValue = queryResponse.totals_data[primaryMeasure].value || 0;
-          } else {
-            totalValue = queryResponse.totals_data[primaryMeasure];
-          }
-          usingTotals = true;
-          totalsMethod = 'queryResponse.totals_data';
-        }
-      }
-
-      // METHOD 3: Check data object for totals row (some Looker versions add a totals row)
-      if (!usingTotals && data && data.length > 0) {
+      // Some Looker versions append a totals row.
+      if (!usingTotals) {
         const lastRow = data[data.length - 1];
-        console.log('Checking last row for totals marker:', lastRow);
-
         // Check if last row is a totals row (Looker sometimes adds this)
         if (lastRow.$$$_row_total_$$$ ||
             (dimensions.length > 0 && lastRow[dimensions[0].name]?.value === 'Totals')) {
-          console.log('Found totals row in data');
-          totalValue = lastRow[primaryMeasure]?.value || 0;
+          totalValue = numeric(lastRow[primaryMeasure]?.value);
           usingTotals = true;
-          totalsMethod = 'data.totals_row';
           // Remove the totals row from sparkline data
           data = data.slice(0, -1);
         }
@@ -464,12 +406,9 @@ looker.plugins.visualizations.add({
 
     // FALLBACK: Calculate from visible rows if totals not available OR if in sum_visible_rows mode
     if (!usingTotals) {
-      console.log('Calculating from visible rows (mode:', calculationMode, ')');
       data.forEach(row => {
-        const value = row[primaryMeasure]?.value || 0;
-        totalValue += value;
+        totalValue += numeric(row[primaryMeasure]?.value);
       });
-      totalsMethod = 'calculated_from_rows';
 
       // Show warning if in "use_totals" mode but totals not available
       if (calculationMode === 'use_totals') {
@@ -484,14 +423,8 @@ looker.plugins.visualizations.add({
         this.hideWarning();
       }
     } else {
-        this.hideWarning();
+      this.hideWarning();
     }
-
-    console.log('=== FINAL TOTALS RESULT ===');
-    console.log('Using Totals:', usingTotals);
-    console.log('Totals Method:', totalsMethod);
-    console.log('Total Value:', totalValue);
-    console.log('========================');
 
     // For sparkline, we use the row-level data (trend over time)
     // NOTE: Sparkline ALWAYS uses visible rows, regardless of calculation mode
@@ -500,8 +433,8 @@ looker.plugins.visualizations.add({
       const dimension = dimensions[0].name;
       data.forEach(row => {
         sparklineData.push({
-          label: row[dimension].value,
-          value: row[primaryMeasure].value || 0
+          label: row[dimension]?.value,
+          value: numeric(row[primaryMeasure]?.value)
         });
       });
     }
@@ -586,11 +519,12 @@ looker.plugins.visualizations.add({
    * Show error message
    */
   showError: function(message) {
-    this._container.innerHTML = `
-      <div class="error-message">
-        ${message}
-      </div>
-    `;
+    // Keep the mounted nodes available when a later query has data again.
+    this.hideWarning();
+    this._title.textContent = '';
+    this._value.textContent = '';
+    this._sparklineContainer.style.display = 'none';
+    this.addError({ title: 'Scorecard', message });
   },
 
   /**
@@ -619,7 +553,7 @@ looker.plugins.visualizations.add({
     }
 
     const numValue = parseFloat(cleanString);
-    return isNaN(numValue) ? 0 : numValue * multiplier;
+    return isNaN(numValue) ? 0 : numValue * multiplier / (/%\s*$/.test(renderedString) ? 100 : 1);
   },
 
   /**
@@ -680,7 +614,7 @@ looker.plugins.visualizations.add({
     const svgNS = "http://www.w3.org/2000/svg";
 
     // Clear previous content
-    svg.innerHTML = '';
+    svg.replaceChildren();
 
     // Get SVG dimensions
     const rect = svg.getBoundingClientRect();

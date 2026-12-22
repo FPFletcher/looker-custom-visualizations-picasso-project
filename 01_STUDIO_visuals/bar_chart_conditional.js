@@ -1059,10 +1059,15 @@ looker.plugins.visualizations.add({
 
     this.clearErrors();
 
-    if (!queryResponse || queryResponse.fields.dimensions.length < 1 || queryResponse.fields.measures.length < 1) {
+    if (!queryResponse?.fields?.dimensions?.length || !queryResponse.fields.measures?.length) {
       this.addError({ title: 'Invalid Data', message: 'Chart requires 1 dimension and at least 1 measure.' });
       done();
       return;
+    }
+
+    if (!data?.length || (queryResponse.fields.pivots?.length && !queryResponse.pivots?.length)) {
+      this.addError({ title: 'No data', message: 'The query returned no chart values.' });
+      return done();
     }
 
     // Helper function to format values using LookML formats or custom
@@ -1216,9 +1221,9 @@ looker.plugins.visualizations.add({
       pivotValues.forEach((pivotValue, pivotIndex) => {
         measures.forEach((measure, measureIndex) => {
           const values = data.map((row, i) => {
-            const cell = row[measure][pivotValue.key];
+            const cell = row[measure]?.[pivotValue.key];
             return {
-              y: cell && cell.value !== null ? Number(cell.value) : null,
+              y: cell?.value != null && Number.isFinite(Number(cell.value)) ? Number(cell.value) : null,
               rendered: cell && cell.rendered ? cell.rendered : null,
               drillLinks: cell ? cell.links : [],
               categoryIndex: i
@@ -1264,7 +1269,7 @@ looker.plugins.visualizations.add({
         const values = data.map((row, i) => {
           const cell = row[measure];
           return {
-            y: cell && cell.value !== null ? Number(cell.value) : null,
+            y: cell?.value != null && Number.isFinite(Number(cell.value)) ? Number(cell.value) : null,
             rendered: cell && cell.rendered ? cell.rendered : null,
             drillLinks: cell ? cell.links : [],
             categoryIndex: i

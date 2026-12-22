@@ -16,23 +16,27 @@ looker.plugins.visualizations.add({
     },
   },
   create: function (element, config) {
-    element.innerHTML = "<h1>Custom Bar Chart</h1>";
+    element.replaceChildren();
+    element.appendChild(document.createElement('h1')).textContent = 'Custom Bar Chart';
     this.container = element.appendChild(document.createElement("div"));
     this.container.style.margin = "20px";
   },
   updateAsync: function (data, element, config, queryResponse, details, done) {
     // Clear previous chart if any
-    this.container.innerHTML = "";
+    this.clearErrors();
+    this.container.replaceChildren();
 
     // Validate that we have the correct data structure
-    if (queryResponse.fields.dimensions.length == 0) {
-      this.addError({ title: "No Dimensions", message: "This chart requires a dimension." });
-      return;
+    const dimensions = queryResponse?.fields?.dimension_like || queryResponse?.fields?.dimensions;
+    const measures = queryResponse?.fields?.measure_like || queryResponse?.fields?.measures;
+    if (!dimensions?.length || !measures?.length || queryResponse.fields.pivots?.length || !data?.length) {
+      this.addError({ title: 'Invalid data', message: 'Run a query with a dimension and a measure, without pivots.' });
+      return done();
     }
 
     // Prepare the data for the bar chart
-    const labels = data.map(row => row[queryResponse.fields.dimensions[0].name].value);
-    const values = data.map(row => row[queryResponse.fields.measures[0].name].value);
+    const labels = data.map(row => row[dimensions[0].name]?.value ?? '');
+    const values = data.map(row => row[measures[0].name]?.value ?? 0);
 
     // Create the bar chart using a simple HTML approach
     labels.forEach((label, index) => {

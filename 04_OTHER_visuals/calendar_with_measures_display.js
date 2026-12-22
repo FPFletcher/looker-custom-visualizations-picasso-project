@@ -162,7 +162,7 @@ looker.plugins.visualizations.add({
     if (!document.getElementById('calendar-viz-styles')) {
       const style = document.createElement('style');
       style.id = 'calendar-viz-styles';
-      style.innerHTML = `
+      style.textContent = `
         .calendar-viz-container { font-family: 'Open Sans', 'Noto Sans JP', sans-serif; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
         .calendar-header { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; background: #fafafa; flex-shrink: 0; }
         .calendar-header h2 { margin: 0; font-size: 18px; color: #444; }
@@ -203,9 +203,9 @@ looker.plugins.visualizations.add({
     this.clearErrors();
 
     // --- 1. Validation ---
-    if (queryResponse.fields.dimensions.length < 1) {
+    if (!queryResponse?.fields?.dimensions?.length) {
       this.addError({ title: "Configuration Error", message: "At least 1 Date Dimension is required." });
-      return;
+      return done();
     }
 
     // --- 2. Print Detection ---
@@ -215,7 +215,7 @@ looker.plugins.visualizations.add({
     }
 
     // --- 3. Dynamic Options Update ---
-    const measures = queryResponse.fields.measures.slice(0, 3);
+    const measures = (queryResponse.fields.measures || []).slice(0, 3);
     const measureOptions = measures.map(m => ({ [m.label_short || m.label]: m.name }));
 
     // Only update if options have changed to avoid loops
@@ -267,7 +267,7 @@ looker.plugins.visualizations.add({
     });
 
     // --- 5. Render Layout ---
-    this._container.innerHTML = '';
+    this._container.replaceChildren();
 
     // -- Header --
     const header = this._container.appendChild(document.createElement('div'));
@@ -276,10 +276,10 @@ looker.plugins.visualizations.add({
     // Prev Button
     const prevBtn = header.appendChild(document.createElement('button'));
     prevBtn.className = `calendar-nav-btn ${isPrint ? 'hidden' : ''}`;
-    prevBtn.innerHTML = '&#9664;'; // Left Arrow
+    prevBtn.textContent = '◀'; // Left Arrow
     prevBtn.onclick = () => {
-        this._currentDate.setMonth(this._currentDate.getMonth() - 1);
-        this.updateAsync(data, element, config, queryResponse, details, done);
+        this._currentDate.setMonth(this._currentDate.getMonth() - 1, 1);
+        this.updateAsync(data, element, config, queryResponse, details, () => {});
     };
 
     // Title
@@ -290,10 +290,10 @@ looker.plugins.visualizations.add({
     // Next Button
     const nextBtn = header.appendChild(document.createElement('button'));
     nextBtn.className = `calendar-nav-btn ${isPrint ? 'hidden' : ''}`;
-    nextBtn.innerHTML = '&#9654;'; // Right Arrow
+    nextBtn.textContent = '▶'; // Right Arrow
     nextBtn.onclick = () => {
-        this._currentDate.setMonth(this._currentDate.getMonth() + 1);
-        this.updateAsync(data, element, config, queryResponse, details, done);
+        this._currentDate.setMonth(this._currentDate.getMonth() + 1, 1);
+        this.updateAsync(data, element, config, queryResponse, details, () => {});
     };
 
     // -- Grid --

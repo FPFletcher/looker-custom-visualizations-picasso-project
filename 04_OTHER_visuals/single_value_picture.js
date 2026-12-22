@@ -291,7 +291,7 @@ looker.plugins.visualizations.add({
   create: function(element, config) {
     // Inject CSS styles
     const style = document.createElement('style');
-    style.innerHTML = `
+    style.textContent = `
       .water-Picture-container {
         width: 100%;
         height: 100%;
@@ -364,17 +364,13 @@ looker.plugins.visualizations.add({
       document.head.appendChild(style);
     }
 
-    // Create HTML structure
-    element.innerHTML = `
-      <div class="water-Picture-container">
-        <svg class="water-Picture-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet">
-        </svg>
-      </div>
-    `;
-
-    // Store references
-    this._container = element.querySelector('.water-Picture-container');
-    this._svg = element.querySelector('.water-Picture-svg');
+    element.replaceChildren();
+    this._container = element.appendChild(document.createElement('div'));
+    this._container.className = 'water-Picture-container';
+    this._svg = this._container.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+    this._svg.setAttribute('class', 'water-Picture-svg');
+    this._svg.setAttribute('viewBox', '0 0 800 600');
+    this._svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   },
 
   /**
@@ -393,7 +389,7 @@ looker.plugins.visualizations.add({
     }
 
     // Clear previous content
-    this._svg.innerHTML = '';
+    this._svg.replaceChildren();
 
     // Set background color
     this._container.style.backgroundColor = config.background_color || '#5C6BC0';
@@ -414,11 +410,16 @@ looker.plugins.visualizations.add({
     }
 
     // Get measures
-    const measures = queryResponse.fields.measure_like;
+    const measures = queryResponse.fields?.measure_like || queryResponse.fields?.measures || [];
     if (measures.length < 2) {
       this.showError('At least 2 measures required');
       done();
       return;
+    }
+
+    if (queryResponse.fields.pivots?.length) {
+      this.showError('Remove pivots to compare the first two measures.');
+      return done();
     }
 
     // Extract values
@@ -427,22 +428,18 @@ looker.plugins.visualizations.add({
     const secondaryField = measures[1];
     const percentageField = measures.length > 2 ? measures[2] : null;
 
-    let primaryValue = row[primaryField.name].value;
-    let secondaryValue = row[secondaryField.name].value;
-    let percentageValue;
-
-    const percentageCalc = config.percentage_calculation || "secondary_over_primary";
-
-    if (percentageCalc === "use_third_measure" && percentageField) {
-      percentageValue = row[percentageField.name].value;
-    } else {
-      percentageValue = primaryValue !== 0 ? (secondaryValue / primaryValue) : 0;
-    }
+    const primary = row[primaryField.name];
+    const secondary = row[secondaryField.name];
+    const useThird = config.percentage_calculation === 'use_third_measure' && percentageField;
+    const base = Number(primary?.value);
+    const ratio = Number.isFinite(base) && base !== 0 && secondary?.value != null
+      ? secondary.value / base : null;
+    const percentageValue = useThird ? row[percentageField.name]?.value : ratio;
 
     // Format values
-    const primaryFormatted = this.formatValueWithLookML(primaryValue, primaryField, row[primaryField.name].rendered);
-    const secondaryFormatted = this.formatValueWithLookML(secondaryValue, secondaryField, row[secondaryField.name].rendered);
-    const percentageFormatted = this.formatPercentage(percentageValue, config.percentage_decimals || 1, percentageCalc);
+    const primaryFormatted = this.formatValueWithLookML(primary?.value, primaryField, primary?.rendered);
+    const secondaryFormatted = this.formatValueWithLookML(secondary?.value, secondaryField, secondary?.rendered);
+    const percentageFormatted = this.formatPercentage(percentageValue, config.percentage_decimals ?? 1, useThird ? 'use_third_measure' : 'secondary_over_primary');
 
     // Get labels
     const primaryLabel = config.primary_label || measures[0].label_short || measures[0].label || "Primary Value";
@@ -469,13 +466,7 @@ looker.plugins.visualizations.add({
    * Helper: Show error message
    */
   showError: function(message) {
-    this._svg.innerHTML = `
-      <g>
-        <text x="400" y="280" text-anchor="middle" fill="#666" font-size="16" font-family="Arial, sans-serif">
-          ${message}
-        </text>
-      </g>
-    `;
+    this.addError({ title: 'Single Value', message });
   },
 
   /**
@@ -517,8 +508,9 @@ looker.plugins.visualizations.add({
    * Helper: Format Percentage
    */
   formatPercentage: function(value, decimals, calculationMethod) {
-    let percentage = (calculationMethod === "use_third_measure") ? value : value * 100;
-    return percentage.toFixed(decimals) + '%';
+    if (value == null || value === '' || !Number.isFinite(Number(value))) return '–';
+    const percentage = calculationMethod === 'use_third_measure' ? Number(value) : value * 100;
+    return percentage.toFixed(Math.max(0, Math.min(100, decimals))) + '%';
   },
 
   /**
