@@ -38,7 +38,14 @@ const loadScript = (src) => {
 
 const loadDependencies = async () => {
   try {
-    console.log("[Viz Loader] Loading dependencies...");
+    if (!document.getElementById('mapbox-css-fix')) {
+      const link = document.createElement('link');
+      link.id = 'mapbox-css-fix';
+      link.rel = 'stylesheet';
+      link.href = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css';
+      document.head.appendChild(link);
+    }
+
     // Load Mapbox & TopoJSON first
     await Promise.all([
       loadScript("https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"),
@@ -52,8 +59,8 @@ const loadDependencies = async () => {
   }
 };
 
-// Trigger loading immediately
-loadDependencies();
+// 2D mode must not initialize the provider, even during first paint.
+let providerLoad;
 
 
 // --- ICONS LIBRARY (Stable - v58) ---
@@ -346,7 +353,7 @@ const preloadImage = (type, customUrl) => {
       });
     };
     img.onerror = () => {
-      console.warn(`[Viz] Failed to load icon: ${url}`);
+      console.warn('[Viz] Failed to load icon');
       resolve({ url: ICONS['warning'], width: 128, height: 128 });
     };
     img.src = url;
@@ -358,6 +365,11 @@ looker.plugins.visualizations.add({
   label: "Combo Map 3D (v58 Hybrid)",
   options: {
     // --- 1. PLOT TAB ---
+    map_display: {
+      type: "string", label: "Map display", display: "select", section: "Plot", order: 0,
+      values: [{ "Mapbox 3D": "mapbox_3d" }, { "2D US states (no key)": "us_states_2d" }],
+      default: "mapbox_3d"
+    },
     region_header: { type: "string", label: "─── DATA & REGIONS ───", display: "divider", section: "Plot", order: 1 },
 
     hide_no_data: {
@@ -372,6 +384,7 @@ looker.plugins.visualizations.add({
       label: "Region Map Source (If not Points)",
       display: "select",
       values: [
+        { "Auto-detect (match my data)": "auto" },
         { "Custom URL": "custom" },
         { "World Countries": "world_countries" },
         { "USA States": "us_states" },
@@ -398,7 +411,7 @@ looker.plugins.visualizations.add({
 
     mapbox_token: {
       type: "string",
-      label: "Mapbox Token (Required)",
+      label: "Mapbox Token (3D only)",
       section: "Plot",
       placeholder: "pk.eyJ1...",
       order: 11
@@ -496,18 +509,29 @@ looker.plugins.visualizations.add({
   },
 
   create: function (element, config) {
-    if (!document.getElementById('mapbox-css-fix')) {
-      const link = document.createElement('link');
-      link.id = 'mapbox-css-fix';
-      link.rel = 'stylesheet';
-      link.href = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css';
-      document.head.appendChild(link);
-    }
 
     element.innerHTML = `
       <style>
         #map-wrapper { width: 100%; height: 100%; position: relative; overflow: hidden; background: #111; }
         #map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+        .state-panel {
+          position: absolute; inset: 0; background: #fff; color: #26364d;
+          font: 13px/1.4 system-ui, sans-serif; padding: 10px 14px; box-sizing: border-box;
+          display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 5px;
+        }
+        .state-panel[hidden] { display: none; }
+        .state-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+        .state-heading strong { font-size: 15px; font-weight: 600; }
+        .state-heading span { color: #88430d; }
+        .state-panel svg { width: 100%; height: 100%; }
+        .state-panel path { stroke: #fff; stroke-width: 1.2; }
+        .state-panel path[role=button] { cursor: pointer; }
+        .state-panel path:hover, .state-panel path:focus { stroke: #152943; stroke-width: 3; outline: none; }
+        .state-key { display: flex; align-items: center; justify-content: center; gap: 7px; font-variant-numeric: tabular-nums; }
+        .state-key i { width: 25%; max-width: 180px; height: 10px; background: linear-gradient(90deg,#b7dcff,#2053a5); border-radius: 2px; }
+        .state-key b { background: #e5e9ef; width: 12px; height: 12px; margin-left: 8px; border-radius: 2px; }
+        .state-panel small { color: #55657b; text-align: center; }
+        .state-tooltip { position: absolute; pointer-events: none; background: #182638; color: white; padding: 6px 10px; border-radius: 5px; max-width: 85%; }
         #token-error {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             color: #FF5252; background: rgba(0,0,0,0.8); padding: 20px; border-radius: 8px;
@@ -546,10 +570,12 @@ looker.plugins.visualizations.add({
 
       <div id="map-wrapper">
         <div id="map"></div>
+        <div class="state-panel" hidden></div>
         <div id="map-legend" class="map-legend bottom-right" style="display:none;"></div>
-        <div id="token-error">MISSING MAPBOX TOKEN<br><span style="font-size:0.8em; font-weight:normal">Please enter your token in the "Plot" settings.</span></div>
+        <div id="token-error">MISSING MAPBOX TOKEN<br><span style="font-size:0.8em; font-weight:normal">Enter a token or select 2D US states (no key) in Plot.</span></div>
       </div>`;
 
+    this._statesPanel = element.querySelector('.state-panel');
     this._container = element.querySelector('#map');
     this._tokenError = element.querySelector('#token-error');
     this._legend = element.querySelector('#map-legend');
@@ -560,6 +586,7 @@ looker.plugins.visualizations.add({
   },
 
   destroy: function () {
+    this._updateId = null;
     if (this._deck) {
       this._deck.finalize();
       this._deck = null;
@@ -577,37 +604,226 @@ looker.plugins.visualizations.add({
     const pitch = (viewState.pitch || 0).toFixed(2);
 
     // Construct the Raw Mapbox URL
-    const rawUrl = `https://api.mapbox.com/styles/v1/${styleId}/static/${lon},${lat},${zoom},${bearing},${pitch}/${width}x${height}?access_token=${config.mapbox_token}`;
+    const rawUrl = `https://api.mapbox.com/styles/v1/${styleId}/static/${lon},${lat},${zoom},${bearing},${pitch}/${width}x${height}?access_token=${encodeURIComponent(config.mapbox_token)}`;
 
-    // Wrap in Proxy to ensure PDF renderer accepts it
-    return `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}`;
+    return rawUrl;
   },
 
   updateAsync: function (data, element, config, queryResponse, details, done) {
-
-    // --- DEPENDENCY CHECK ---
-    if (typeof deck === 'undefined' || typeof mapboxgl === 'undefined' || typeof topojson === 'undefined') {
-      console.log("[Viz Hybrid] Waiting for dependencies...");
-      setTimeout(() => {
-        this.updateAsync(data, element, config, queryResponse, details, done);
-      }, 100);
+    const updateId = this._updateId = {};
+    this.clearErrors();
+    if (config.map_display === 'us_states_2d') {
+      if (this._deck) {
+        this._deck.finalize();
+        this._deck = null;
+        this._container.replaceChildren();
+      }
+      this._container.hidden = true;
+      this._legend.style.display = 'none';
+      this._tokenError.style.display = 'none';
+      this._statesPanel.hidden = false;
+      this._statesPanel.textContent = 'Loading state boundaries…';
+      this._renderStates(data, queryResponse, updateId).catch(error => {
+        if (this._updateId !== updateId) return;
+        this._statesPanel.textContent = error.message;
+        this.addError({ title: '2D US states', message: error.message });
+      }).finally(done);
       return;
     }
-
-    const isPrint = details && details.print;
-    console.log(`[Viz Hybrid] ========== UPDATE ASYNC START ==========`);
-
-    this.clearErrors();
-
-    // TOKEN CHECK
+    this._container.hidden = false;
+    this._statesPanel.hidden = true;
+    this._statesPanel.replaceChildren();
     if (!config.mapbox_token) {
       console.warn("[Viz] Waiting for Mapbox Token...");
       this._tokenError.style.display = 'block';
-      return;
+      return done();
     } else {
       this._tokenError.style.display = 'none';
     }
 
+    if (!providerLoad) providerLoad = loadDependencies();
+    const start = Date.now();
+    const ready = () => {
+      if (this._updateId !== updateId) return done();
+      if (typeof deck === 'undefined' || typeof mapboxgl === 'undefined' || typeof topojson === 'undefined') {
+        if (Date.now() - start < 15000) return setTimeout(ready, 100);
+        this.addError({ title: 'Map libraries unavailable', message: 'Check that the embedding app permits the map provider and required scripts.' });
+        return done();
+      }
+      if (!this._deck && !this._webglReady) {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) {
+          this.addError({ title: 'WebGL 2 unavailable', message: 'Enable hardware acceleration or choose 2D US states (no key) in Plot.' });
+          return done();
+        }
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        this._webglReady = true;
+      }
+      this._updateMap(data, config, queryResponse, details, done, updateId);
+    };
+    ready();
+  },
+
+  _stateNames: function () {
+    const stateNames = "AK Alaska|AL Alabama|AR Arkansas|AS American Samoa|AZ Arizona|CA California|CO Colorado|CT Connecticut|" +
+      "DC District of Columbia|DE Delaware|FL Florida|GA Georgia|GU Guam|HI Hawaii|IA Iowa|ID Idaho|" +
+      "IL Illinois|IN Indiana|KS Kansas|KY Kentucky|LA Louisiana|MA Massachusetts|MD Maryland|ME Maine|" +
+      "MI Michigan|MN Minnesota|MO Missouri|MP Commonwealth of the Northern Mariana Islands|MS Mississippi|" +
+      "MT Montana|NC North Carolina|ND North Dakota|NE Nebraska|NH New Hampshire|NJ New Jersey|NM New Mexico|" +
+      "NV Nevada|NY New York|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|PR Puerto Rico|RI Rhode Island|" +
+      "SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VA Virginia|VI United States Virgin Islands|" +
+      "VT Vermont|WA Washington|WI Wisconsin|WV West Virginia|WY Wyoming";
+    return stateNames.split('|').map(item => [item.slice(0, 2), item.slice(3)]);
+  },
+
+  // Albers USA, 50 states + DC. Census Bureau 2017 cartographic boundaries,
+  // projected by us-atlas (Michael Bostock, ISC): https://github.com/topojson/us-atlas
+  // Only this pinned public topology is fetched. No map SDK, WebGL or geocoder.
+  _statePaths: function () {
+    if (this._statesPromise) return this._statesPromise;
+    this._statesPromise = (async () => {
+      const url = 'https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-albers-10m.json';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const atlas = await response.json();
+        const states = atlas.objects.states.geometries;
+        if (states.length !== 51) throw new Error();
+        // The pinned atlas is already projected. Decode delta-encoded arcs once;
+        // negative indices traverse a shared boundary in reverse order.
+        const { scale, translate } = atlas.transform;
+        const arcs = atlas.arcs.map(arc => {
+          let x = 0, y = 0;
+          return arc.map(([dx, dy]) => {
+            x += dx;
+            y += dy;
+            return `${(x * scale[0] + translate[0]).toFixed(2)},${(y * scale[1] + translate[1]).toFixed(2)}`;
+          });
+        });
+        const ring = indices => 'M' + indices.map(i =>
+          (i < 0 ? arcs[~i].slice().reverse() : arcs[i]).join(' ')).join(' ') + 'Z';
+        return states.map(state => ({
+          name: state.properties.name,
+          path: (state.type === 'Polygon' ? state.arcs : state.arcs.flat()).map(ring).join('')
+        })).sort((a, b) => a.name.localeCompare(b.name));
+      } catch {
+        this._statesPromise = null;
+        throw new Error('Could not load US state boundaries. Check access to cdn.jsdelivr.net and try again.');
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    return this._statesPromise;
+  },
+
+  _renderStates: async function (data, query, updateId) {
+    const fields = query.fields || {};
+    const dims = fields.dimension_like || fields.dimensions || [];
+    const measures = fields.measure_like || fields.measures || [];
+    if (fields.pivots?.length || query.pivots?.length) {
+      throw new Error('Remove pivots to show one total per state. Switch to Mapbox 3D for pivot layers.');
+    }
+    const [dim] = dims, [measure] = measures;
+    if (dims.length !== 1 || measures.length !== 1 ||
+        /\b(country|countries|city|county|zip|postal)\b/i.test(dim.name.split('.').pop().replace(/_/g, ' '))) {
+      throw new Error('Select one US state dimension (names or two-letter codes) and one sum or count measure.');
+    }
+    const additive = ['sum', 'count'].includes(measure.type);
+    if (!additive && measure.type && measure.type !== 'number') {
+      throw new Error('Choose a sum or count measure. Averages, ratios and distinct counts cannot be added across rows.');
+    }
+    const states = await this._statePaths();
+    if (this._updateId !== updateId) return;
+    const supported = new Set(states.map(s => s.name));
+    const aliases = new Map();
+    for (const [code, name] of this._stateNames()) {
+      if (!supported.has(name)) continue;
+      for (const key of [code, `US-${code}`, name]) aliases.set(this._normalizeName(key), name);
+    }
+    const totals = new Map();
+    let unmatched = 0;
+    for (const row of data) {
+      const name = aliases.get(this._normalizeName(row[dim.name]?.value));
+      if (!name) { unmatched++; continue; }
+      const cell = row[measure.name];
+      if (cell?.value == null || String(cell.value).trim() === '') continue;
+      const value = Number(cell.value);
+      if (!Number.isFinite(value)) throw new Error('Choose a numeric sum or count measure.');
+      if (totals.has(name) && !additive) throw new Error('Repeated states need an additive sum or count measure.');
+      const entry = totals.get(name) || { value: 0, links: [] };
+      entry.value += value;
+      entry.rendered = totals.has(name) ? null : cell.rendered;
+      for (const field of [row[dim.name], cell]) {
+        if (Array.isArray(field?.links)) entry.links.push(...field.links);
+      }
+      totals.set(name, entry);
+    }
+    if (!totals.size) throw new Error('No mapped values. Use the 50 US states or DC, with full names or two-letter codes and a numeric measure.');
+    const values = [...totals.values()].map(d => d.value);
+    const min = Math.min(...values), max = Math.max(...values);
+    const format = n => this._applyLookerFormat(n, measure.value_format);
+    const label = measure.label_short || measure.label || measure.name;
+    const root = this._statesPanel;
+    root.innerHTML = `
+      <div class="state-heading"><strong></strong><span role="status"></span></div>
+      <svg viewBox="-65 0 1035 620" role="group" aria-label="US states"></svg>
+      <div class="state-key"><span></span><i></i><span></span><b></b>No data</div>
+      <small>US Census Bureau · 2017 boundaries via us-atlas</small>
+      <div class="state-tooltip" hidden></div>`;
+    root.querySelector('strong').textContent = label;
+    root.querySelector('[role=status]').textContent = unmatched ?
+      `${unmatched} unmatched ${unmatched === 1 ? 'row' : 'rows'} excluded` : '';
+    const [low, high] = root.querySelectorAll('.state-key span');
+    low.textContent = format(min);
+    high.textContent = min === max ? '' : format(max);
+    if (min === max) root.querySelector('.state-key i').style.background = '#2053a5';
+    const svg = root.querySelector('svg');
+    const tooltip = root.querySelector('.state-tooltip');
+    const hide = () => { tooltip.hidden = true; };
+    for (const { name, path } of states) {
+      const entry = totals.get(name);
+      const ratio = !entry || max === min ? 1 : (entry.value - min) / (max - min);
+      const color = this._interpolateColor('#b7dcff', '#2053a5', ratio);
+      const text = `${name}: ${entry ? entry.rendered || format(entry.value) : 'No data'}`;
+      const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      shape.setAttribute('d', path);
+      shape.setAttribute('fill-rule', 'evenodd');
+      shape.setAttribute('fill', entry ? `rgb(${color.join(',')})` : '#e5e9ef');
+      shape.setAttribute('aria-label', text);
+      shape.setAttribute('tabindex', '0');
+      const show = event => {
+        const box = root.getBoundingClientRect();
+        const rect = shape.getBoundingClientRect();
+        const x = (event.clientX ?? rect.left + rect.width / 2) - box.left;
+        const y = (event.clientY ?? rect.top) - box.top;
+        tooltip.textContent = text;
+        tooltip.hidden = false;
+        tooltip.style.left = `${Math.max(4, Math.min(x + 10, box.width - tooltip.offsetWidth - 4))}px`;
+        tooltip.style.top = `${Math.max(4, y - tooltip.offsetHeight - 8)}px`;
+      };
+      shape.addEventListener('pointerenter', show);
+      shape.addEventListener('focus', show);
+      shape.addEventListener('pointerleave', hide);
+      shape.addEventListener('blur', hide);
+      if (entry?.links.length && typeof LookerCharts !== 'undefined' && LookerCharts.Utils?.openDrillMenu) {
+        const drill = event => {
+          hide();
+          LookerCharts.Utils.openDrillMenu({ links: entry.links, event });
+        };
+        shape.setAttribute('role', 'button');
+        shape.addEventListener('click', drill);
+        shape.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); drill(event); }
+        });
+      } else shape.setAttribute('role', 'img');
+      svg.appendChild(shape);
+    }
+  },
+
+  _updateMap: function (data, config, queryResponse, details, done, updateId) {
+    const isPrint = details && details.print;
     this._queryResponse = queryResponse;
     this._pivotInfo = this._detectPivots(queryResponse);
 
@@ -625,6 +841,8 @@ looker.plugins.visualizations.add({
       ...iconPromises
     ]).then(([processedData, ...loadedIcons]) => {
 
+      if (this._updateId !== updateId) return done();
+      config = this._autoCamera(config, processedData);
       this._processedData = processedData;
 
       console.log(`[Viz Hybrid] Data prepared.`);
@@ -633,10 +851,10 @@ looker.plugins.visualizations.add({
       if (isPrint) {
         console.log("[Viz Hybrid] Print/Static Mode Active.");
 
-        const viewState = this._viewState || {
-          longitude: Number(config.center_lng) || 2,
-          latitude: Number(config.center_lat) || 46,
-          zoom: Number(config.zoom) || 4,
+        const viewState = (config.map_layer_source !== 'auto' && this._viewState) || {
+          longitude: Number(config.center_lng ?? 2),
+          latitude: Number(config.center_lat ?? 46),
+          zoom: Number(config.zoom ?? 4),
           pitch: Number(config.pitch) || 45,
           bearing: 0
         };
@@ -645,7 +863,6 @@ looker.plugins.visualizations.add({
         const height = this._container.clientHeight || 600;
 
         const staticUrl = this._getStaticMapUrl(config, viewState, width, height);
-        console.log("[Viz Hybrid] Static URL:", staticUrl);
 
         // Apply background immediately (Static Map Fallback)
         this._container.style.backgroundImage = `url('${staticUrl}')`;
@@ -668,7 +885,7 @@ looker.plugins.visualizations.add({
       }
 
     }).catch(err => {
-      console.error("[Viz Hybrid] FATAL ERROR:", err);
+      if (this._updateId !== updateId) return done();
       this.addError({ title: "Error", message: err.message });
       done();
     });
@@ -835,12 +1052,200 @@ looker.plugins.visualizations.add({
     return { hasPivot: true, pivotKeys, pivotField: pivotFields[0], pivotLabels };
   },
 
+  // Only replace the original France camera in Auto mode. Preserve explicit camera
+  // settings and let Deck retain interactive navigation while the bounds are stable.
+  _autoCamera: function (config, processed) {
+    if (config.map_layer_source !== 'auto' || Number(config.center_lat ?? 46) !== 46 ||
+        Number(config.center_lng ?? 2) !== 2 || Number(config.zoom ?? 4) !== 4 || !deck.WebMercatorViewport) return config;
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    const include = coords => {
+      if (!Array.isArray(coords)) return;
+      if (Array.isArray(coords[0])) return coords.forEach(include);
+      const [lon, lat] = coords;
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+      south = Math.min(south, Math.max(-85, lat));
+      north = Math.max(north, Math.min(85, lat));
+    };
+    if (processed.type === 'points') {
+      processed.data.forEach(p => include(p.position));
+    } else {
+      for (const [idx, features] of Object.entries(processed.autoFeatures)) {
+        features.forEach(f => include(f.geometry.coordinates));
+        if (!features.length) Object.values(processed.dataMaps[idx]).forEach(item => include(this._coordinate(item.rawName)));
+      }
+    }
+    if (west > east || south > north) return config;
+    const width = this._container.clientWidth || 800;
+    const height = this._container.clientHeight || 600;
+    const viewport = new deck.WebMercatorViewport({ width, height });
+    const view = viewport.fitBounds([[west, south], [east, north]], {
+      padding: Math.floor(Math.min(width, height) * 0.12), maxZoom: 8, minExtent: 0.01
+    });
+    return { ...config, center_lat: view.latitude, center_lng: view.longitude, zoom: Math.max(0, view.zoom) };
+  },
+
+  // Auto mode is deliberately separate from the permissive custom GeoJSON join.
+  // Resolve complete dimensions locally, then request only the selected boundaries.
+  _autoRegions: async function (data, config, dims, measures) {
+    const indices = new Set();
+    for (let i = 1; i <= 4; i++) {
+      if (!(config[`layer${i}_enabled`] ?? i <= 2)) continue;
+      for (const part of String(config[`layer${i}_dimension_idx`] ?? '0').split(',')) {
+        if (!/^\d+$/.test(part.trim()) || !dims[Number(part)]) {
+          throw new Error(`Check the dimension indices for layer ${i}. The first dimension is 0.`);
+        }
+        indices.add(Number(part));
+      }
+    }
+    const normalize = value => this._normalizeName(value).replace(/[’']/g, '').replace(/[-.\s]+/g, ' ').trim();
+    const groups = { world: new Map(), states: new Map(), europe: new Map() };
+    const add = (group, source, name, ...aliases) => {
+      const target = { source, name };
+      for (const alias of [name, ...aliases]) groups[group].set(normalize(alias), target);
+    };
+    // Reference names in the built-in atlases. Never send query values to a geocoder.
+    const regions = {
+      france_regions: "Île-de-France|Centre-Val de Loire|Bourgogne-Franche-Comté|Normandie|Hauts-de-France|Grand Est|Pays de la Loire|" +
+        "Bretagne|Nouvelle-Aquitaine|Occitanie|Auvergne-Rhône-Alpes|Provence-Alpes-Côte d'Azur|Corse",
+      germany_states: "Baden-Württemberg|Bayern|Berlin|Brandenburg|Bremen|Hamburg|Hessen|Mecklenburg-Vorpommern|Niedersachsen|" +
+        "Nordrhein-Westfalen|Rheinland-Pfalz|Saarland|Sachsen-Anhalt|Sachsen|Schleswig-Holstein|Thüringen",
+      spain_communities: "Castilla-Leon|Cataluña|Ceuta|Murcia|La Rioja|Baleares|Canarias|Cantabria|Andalucia|Asturias|Valencia|" +
+        "Melilla|Navarra|Galicia|Aragon|Madrid|Extremadura|Castilla-La Mancha|Pais Vasco",
+      italy_regions: "Piemonte|Valle d'Aosta/Vallée d'Aoste|Liguria|Lombardia|Trentino-Alto Adige/Südtirol|Veneto|Friuli-Venezia Giulia|" +
+        "Emilia-Romagna|Marche|Toscana|Umbria|Lazio|Campania|Abruzzo|Molise|Puglia|Basilicata|Calabria|" +
+        "Sicilia|Sardegna",
+      uk_regions: "North East|North West|Yorkshire and The Humber|East Midlands|West Midlands|Eastern|London|South East|" +
+        "South West"
+    };
+    for (const [source, names] of Object.entries(regions)) {
+      for (const name of names.split('|')) add('europe', source, name);
+    }
+    for (const [code, name] of this._stateNames()) add('states', 'us_states', name, code, `US-${code}`);
+    // ISO 3166-1 alpha-2 and alpha-3 paired with the World Atlas country names.
+    const countries = [
+      ":Kosovo", ":N. Cyprus", ":Somaliland", "AEARE:United Arab Emirates", "AFAFG:Afghanistan", "ALALB:Albania",
+      "AMARM:Armenia", "AOAGO:Angola", "AQATA:Antarctica", "ARARG:Argentina", "ATAUT:Austria", "AUAUS:Australia",
+      "AZAZE:Azerbaijan", "BABIH:Bosnia and Herz.", "BDBGD:Bangladesh", "BEBEL:Belgium", "BFBFA:Burkina Faso",
+      "BGBGR:Bulgaria", "BIBDI:Burundi", "BJBEN:Benin", "BNBRN:Brunei", "BOBOL:Bolivia", "BRBRA:Brazil",
+      "BSBHS:Bahamas", "BTBTN:Bhutan", "BWBWA:Botswana", "BYBLR:Belarus", "BZBLZ:Belize", "CACAN:Canada",
+      "CDCOD:Dem. Rep. Congo", "CFCAF:Central African Rep.", "CGCOG:Congo", "CHCHE:Switzerland", "CICIV:Côte d'Ivoire",
+      "CLCHL:Chile", "CMCMR:Cameroon", "CNCHN:China", "COCOL:Colombia", "CRCRI:Costa Rica", "CUCUB:Cuba",
+      "CYCYP:Cyprus", "CZCZE:Czechia", "DEDEU:Germany", "DJDJI:Djibouti", "DKDNK:Denmark", "DODOM:Dominican Rep.",
+      "DZDZA:Algeria", "ECECU:Ecuador", "EEEST:Estonia", "EGEGY:Egypt", "EHESH:W. Sahara", "ERERI:Eritrea",
+      "ESESP:Spain", "ETETH:Ethiopia", "FIFIN:Finland", "FJFJI:Fiji", "FKFLK:Falkland Is.", "FRFRA:France",
+      "GAGAB:Gabon", "GBGBR:United Kingdom", "GEGEO:Georgia", "GHGHA:Ghana", "GLGRL:Greenland", "GMGMB:Gambia",
+      "GNGIN:Guinea", "GQGNQ:Eq. Guinea", "GRGRC:Greece", "GTGTM:Guatemala", "GWGNB:Guinea-Bissau",
+      "GYGUY:Guyana", "HNHND:Honduras", "HRHRV:Croatia", "HTHTI:Haiti", "HUHUN:Hungary", "IDIDN:Indonesia",
+      "IEIRL:Ireland", "ILISR:Israel", "ININD:India", "IQIRQ:Iraq", "IRIRN:Iran", "ISISL:Iceland",
+      "ITITA:Italy", "JMJAM:Jamaica", "JOJOR:Jordan", "JPJPN:Japan", "KEKEN:Kenya", "KGKGZ:Kyrgyzstan",
+      "KHKHM:Cambodia", "KPPRK:North Korea", "KRKOR:South Korea", "KWKWT:Kuwait", "KZKAZ:Kazakhstan",
+      "LALAO:Laos", "LBLBN:Lebanon", "LKLKA:Sri Lanka", "LRLBR:Liberia", "LSLSO:Lesotho", "LTLTU:Lithuania",
+      "LULUX:Luxembourg", "LVLVA:Latvia", "LYLBY:Libya", "MAMAR:Morocco", "MDMDA:Moldova", "MEMNE:Montenegro",
+      "MGMDG:Madagascar", "MKMKD:Macedonia", "MLMLI:Mali", "MMMMR:Myanmar", "MNMNG:Mongolia", "MRMRT:Mauritania",
+      "MWMWI:Malawi", "MXMEX:Mexico", "MYMYS:Malaysia", "MZMOZ:Mozambique", "NANAM:Namibia", "NCNCL:New Caledonia",
+      "NENER:Niger", "NGNGA:Nigeria", "NINIC:Nicaragua", "NLNLD:Netherlands", "NONOR:Norway", "NPNPL:Nepal",
+      "NZNZL:New Zealand", "OMOMN:Oman", "PAPAN:Panama", "PEPER:Peru", "PGPNG:Papua New Guinea", "PHPHL:Philippines",
+      "PKPAK:Pakistan", "PLPOL:Poland", "PRPRI:Puerto Rico", "PSPSE:Palestine", "PTPRT:Portugal", "PYPRY:Paraguay",
+      "QAQAT:Qatar", "ROROU:Romania", "RSSRB:Serbia", "RURUS:Russia", "RWRWA:Rwanda", "SASAU:Saudi Arabia",
+      "SBSLB:Solomon Is.", "SDSDN:Sudan", "SESWE:Sweden", "SISVN:Slovenia", "SKSVK:Slovakia", "SLSLE:Sierra Leone",
+      "SNSEN:Senegal", "SOSOM:Somalia", "SRSUR:Suriname", "SSSSD:S. Sudan", "SVSLV:El Salvador", "SYSYR:Syria",
+      "SZSWZ:eSwatini", "TDTCD:Chad", "TFATF:Fr. S. Antarctic Lands", "TGTGO:Togo", "THTHA:Thailand",
+      "TJTJK:Tajikistan", "TLTLS:Timor-Leste", "TMTKM:Turkmenistan", "TNTUN:Tunisia", "TRTUR:Turkey",
+      "TTTTO:Trinidad and Tobago", "TWTWN:Taiwan", "TZTZA:Tanzania", "UAUKR:Ukraine", "UGUGA:Uganda",
+      "USUSA:United States of America", "UYURY:Uruguay", "UZUZB:Uzbekistan", "VEVEN:Venezuela", "VNVNM:Vietnam",
+      "VUVUT:Vanuatu", "YEYEM:Yemen", "ZAZAF:South Africa", "ZMZMB:Zambia", "ZWZWE:Zimbabwe"
+    ];
+    const english = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+    for (const item of countries) {
+      const [codes, name] = item.split(':');
+      const aliases = [];
+      if (codes) {
+        const code = codes.slice(0, 2);
+        aliases.push(code, codes.slice(2));
+        if (english) aliases.push(english.of(code));
+        if (code === 'GB') aliases.push('UK');
+        if (code === 'US') aliases.push('United States');
+      }
+      add('world', 'world_countries', name, ...aliases);
+    }
+    const selections = {};
+    const sources = new Set();
+    for (const idx of indices) {
+      const dim = dims[idx];
+      const hint = [dim.name.split('.').pop(), dim.label_short, dim.map_layer?.name, dim.map_layer_name]
+        .join(' ').toLowerCase().replace(/_/g, ' ');
+      const values = data.map(row => row[dim.name]?.value).filter(v => v != null && String(v).trim());
+      if (!values.length) throw new Error(`No locations found for dimension ${idx}. Check the query or layer settings.`);
+      if (values.every(v => this._coordinate(v))) {
+        selections[idx] = new Map();
+        continue;
+      }
+      const keys = new Set(values.map(normalize));
+      const country = /\bcountr(?:y|ies)\b/.test(hint);
+      const state = /\bstates?\b/.test(hint);
+      const matches = Object.entries(groups).filter(([group, lookup]) => {
+        if (country && group !== 'world') return false;
+        if (state && group === 'world') return false;
+        if (/\b(city|cities|county|postal|zip)\b/.test(hint)) return false;
+        return [...keys].every(key => lookup.has(key));
+      });
+      const [group, lookup] = matches[0] || [];
+      const genericDirection = [...keys].every(key => /^(north|south) (west|east)$|^eastern$/.test(key));
+      if (matches.length !== 1 || (group === 'europe' && genericDirection && !/\b(uk|england|eer)\b/.test(hint))) {
+        throw new Error(`No unique region match for dimension ${idx}. Use one supported geography per dimension or choose a Region Map Source manually.`);
+      }
+      selections[idx] = new Map();
+      for (const key of keys) {
+        const target = lookup.get(key);
+        sources.add(target.source);
+        selections[idx].set(key, target);
+      }
+    }
+    const features = new Map();
+    await Promise.all([...sources].map(async source => {
+      const url = this._getGeoJSONUrl({ map_layer_source: source });
+      const collection = await this._loadSingleGeoJSON(url).catch(() => {
+        throw new Error('Could not load the matching boundaries. Check access to the map data source.');
+      });
+      for (const feature of collection.features) {
+        const props = feature.properties;
+        const key = normalize(props.name || props.nom || props.reg_name || props.EER13NM);
+        if (key) features.set(`${source}:${key}`, feature);
+      }
+    }));
+    const autoFeatures = {};
+    for (const [idx, selection] of Object.entries(selections)) {
+      autoFeatures[idx] = [];
+      for (const { source, name } of new Set(selection.values())) {
+        const key = normalize(name);
+        const feature = features.get(`${source}:${key}`);
+        if (!feature) throw new Error('The selected boundary data changed. Choose a Region Map Source manually.');
+        autoFeatures[idx].push({ ...feature, properties: { name } });
+      }
+    }
+    const canonical = (idx, raw) => selections[idx]?.get(normalize(raw))?.name ?? raw;
+    const dataMaps = this._buildDataMaps(data, dims, measures, canonical);
+    return { type: 'regions', dataMaps, autoFeatures, measures, dims };
+  },
+
+  _coordinate: function (value) {
+    const pair = Array.isArray(value) ? value : String(value).split(',');
+    if (pair.length !== 2 || !pair.every(v => /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(v).trim()))) return null;
+    const [lat, lng] = pair.map(Number);
+    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lng, lat] : null;
+  },
+
   _prepareData: async function (data, config, queryResponse) {
     const measures = queryResponse.fields.measure_like;
     const dims = queryResponse.fields.dimension_like;
 
-    const latDim = dims.find(d => d.type === 'latitude' || d.name.toLowerCase().includes('lat'));
-    const lonDim = dims.find(d => d.type === 'longitude' || d.name.toLowerCase().includes('lng') || d.name.toLowerCase().includes('lon'));
+    const auto = config.map_layer_source === 'auto';
+    const axis = (type, pattern, legacy) => dims.find(d => d.type === type) ||
+      dims.find(d => auto ? pattern.test(d.name.split('.').pop()) : legacy.test(d.name));
+    const latDim = axis('latitude', /(^|_)lat(itude)?(_|$)/i, /lat/i);
+    const lonDim = axis('longitude', /(^|_)(lng|lon|long|longitude)(_|$)/i, /lng|lon/i);
 
     const isPointsMode = (latDim && lonDim);
 
@@ -848,15 +1253,16 @@ looker.plugins.visualizations.add({
       const points = data.map((row, idx) => {
         const pointData = this._extractRowData(row, measures, dims, idx);
         return {
-          position: [parseFloat(row[lonDim.name].value), parseFloat(latDim.name ? row[latDim.name].value : row[latDim].value)],
+          position: this._coordinate([row[latDim.name]?.value, row[lonDim.name]?.value]),
           ...pointData,
           name: "Point"
         };
-      }).filter(p => !isNaN(p.position[0]) && !isNaN(p.position[1]));
+      }).filter(p => p.position);
 
       return { type: 'points', data: points, measures, dims };
     }
 
+    if (auto) return this._autoRegions(data, config, dims, measures);
     const url = this._getGeoJSONUrl(config);
     let geojson = null;
     try {
@@ -884,7 +1290,7 @@ looker.plugins.visualizations.add({
       return {
         values: measures.map(m => row[m.name] ? parseFloat(row[m.name].value) || 0 : 0),
         formattedValues: measures.map(m => row[m.name] ? (row[m.name].rendered || row[m.name].value) : ''),
-        drillLinks: measures.map(m => row[m.name] ? row[m.name].links : []),
+        drillLinks: measures.map(m => Array.isArray(row[m.name]?.links) ? row[m.name].links : []),
         dimensionValues: dims.map(d => row[d.name] ? row[d.name].value : ''),
         pivotData: null
       };
@@ -930,13 +1336,13 @@ looker.plugins.visualizations.add({
     };
   },
 
-  _buildDataMaps: function (data, dims, measures) {
+  _buildDataMaps: function (data, dims, measures, canonical = (_, value) => value) {
     const dataMaps = {};
 
     dims.forEach((dim, dimIdx) => {
-      dataMaps[dimIdx] = {};
+      dataMaps[dimIdx] = Object.create(null);
       data.forEach((row, rowIdx) => {
-        const rawName = row[dim.name] ? row[dim.name].value : null;
+        const rawName = canonical(dimIdx, row[dim.name]?.value);
 
         if (rawName) {
           const clean = this._normalizeName(rawName);
@@ -1147,9 +1553,9 @@ looker.plugins.visualizations.add({
     };
 
     // --- VIEW STATE ---
-    const cfgLat = Number(config.center_lat) || 46;
-    const cfgLng = Number(config.center_lng) || 2;
-    const cfgZoom = Number(config.zoom) || 4;
+    const cfgLat = Number(config.center_lat ?? 46);
+    const cfgLng = Number(config.center_lng ?? 2);
+    const cfgZoom = Number(config.zoom ?? 4);
     const cfgPitch = Number(config.pitch) || 45;
 
     const configChanged =
@@ -1266,8 +1672,9 @@ looker.plugins.visualizations.add({
         const dataMap = processed.dataMaps ? processed.dataMaps[dimIdx] : null;
         if (!dataMap) return;
 
-        if (processed.geojson && processed.geojson.features) {
-          processed.geojson.features.forEach(feature => {
+        const features = processed.autoFeatures?.[dimIdx] || processed.geojson?.features;
+        if (features) {
+          features.forEach(feature => {
             const props = feature.properties;
             let match = null;
             for (let key in props) {
@@ -1292,14 +1699,8 @@ looker.plugins.visualizations.add({
 
         Object.keys(dataMap).forEach(key => {
           const item = dataMap[key];
-          let pos = [0, 0];
-          if (Array.isArray(item.rawName) && item.rawName.length === 2) {
-            pos = [Number(item.rawName[1]), Number(item.rawName[0])];
-          } else if (typeof item.rawName === 'string' && item.rawName.includes(',')) {
-            const parts = item.rawName.split(',');
-            if (parts.length === 2) pos = [parseFloat(parts[1]), parseFloat(parts[0])];
-          }
-          if (pos[0] || pos[1]) {
+          const pos = this._coordinate(item.rawName);
+          if (pos) {
             rawPointData.push({
               position: pos,
               values: item.values,
@@ -1441,8 +1842,9 @@ looker.plugins.visualizations.add({
         const dataMap = processed.dataMaps ? processed.dataMaps[dimIdx] : null;
         if (!dataMap) return;
 
-        if (processed.geojson && processed.geojson.features) {
-          processed.geojson.features.forEach(feature => {
+        const features = processed.autoFeatures?.[dimIdx] || processed.geojson?.features;
+        if (features) {
+          features.forEach(feature => {
             const props = feature.properties;
             let match = null;
             for (let key in props) {
@@ -1470,17 +1872,8 @@ looker.plugins.visualizations.add({
 
         Object.keys(dataMap).forEach(key => {
           const item = dataMap[key];
-          let pos = [0, 0];
-          if (Array.isArray(item.rawName) && item.rawName.length === 2) {
-            pos = [Number(item.rawName[1]), Number(item.rawName[0])];
-          } else if (typeof item.rawName === 'string' && item.rawName.includes(',')) {
-            const parts = item.rawName.split(',');
-            if (parts.length === 2) {
-              pos = [parseFloat(parts[1]), parseFloat(parts[0])];
-            }
-          }
-
-          if (pos[0] || pos[1]) {
+          const pos = this._coordinate(item.rawName);
+          if (pos) {
             rawPointData.push({
               position: pos,
               values: item.values,
@@ -1503,14 +1896,12 @@ looker.plugins.visualizations.add({
     const maxVal = Math.max(...allVals, 0.1);
     const updateTriggersBase = [measureStr, dimStr, useGradient, startColorHex, endColorHex, showAllPivots, pivotIdx, hideNulls, sizeByValue];
 
-    const geoJsonFeatures = safePointData.filter(d => d.feature).map(d => {
-      d.feature.properties._values = d.values;
-      d.feature.properties._pivotData = d.pivotData;
-      d.feature.properties._drillLinks = d.drillLinks;
-      d.feature.properties._name = d.name;
-      d.feature.properties._allowedMeasures = d.allowedMeasures;
-      return d.feature;
-    });
+    // Never attach query data to cached boundaries shared by other layers or updates.
+    const geoJsonFeatures = safePointData.filter(d => d.feature).map(d => ({
+      ...d.feature,
+      properties: { ...d.feature.properties, _values: d.values, _pivotData: d.pivotData,
+        _drillLinks: d.drillLinks, _name: d.name, _allowedMeasures: d.allowedMeasures }
+    }));
 
     const onClickHandler = (info) => {
       if (!info || !info.object) return;
@@ -1793,6 +2184,7 @@ looker.plugins.visualizations.add({
     const URLS = {
       world_countries: 'https://unpkg.com/world-atlas@2/countries-110m.json',
       us_states: 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json',
+      italy_regions: 'https://raw.githubusercontent.com/openpolis/geojson-italy/master/geojson/limits_IT_regions.geojson',
       france_regions: 'https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/regions.geojson',
       uk_regions: 'https://martinjc.github.io/UK-GeoJSON/json/eng/topo_eer.json',
       germany_states: 'https://raw.githubusercontent.com/isellsoap/deutschlandGeoJSON/main/2_bundeslaender/3_mittel.geo.json',
@@ -1804,7 +2196,7 @@ looker.plugins.visualizations.add({
         URLS.germany_states,
         URLS.uk_regions,
         URLS.spain_communities,
-        'https://raw.githubusercontent.com/openpolis/geojson-italy/master/geojson/limits_IT_regions.geojson'
+        URLS.italy_regions
       ]
     };
     if (COMBOS[config.map_layer_source]) return COMBOS[config.map_layer_source];
@@ -1825,7 +2217,7 @@ looker.plugins.visualizations.add({
     if (!url) return { type: "FeatureCollection", features: [] };
     if (this._geojsonCache[url]) return this._geojsonCache[url];
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching map boundaries`);
     let geojson = await res.json();
     if (geojson.type === 'Topology' && typeof topojson !== 'undefined') {
       const key = Object.keys(geojson.objects)[0];
