@@ -236,6 +236,8 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 <li><b>Comparison Mode:</b> In Series, compare a primary field to a secondary field in the same row, or choose Period over Period. Sort periods oldest first and use <code>-1</code> for the previous pivot column or peer row.</li>
 </ul>
 <br>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ModernTable.mp4"><img src="./99_ASSETS/02_Videos/ModernTable.png" width="480" alt="Download the narrated Advanced Modern Table walkthrough" /><br>Download the Advanced Modern Table walkthrough (MP4, 3:12)</a>
+<br>
 <a href="https://www.veed.io/view/2b4fb719-4488-418b-af99-62c10c4a9f2c?panel=share" target="_blank">
    <img src="http://img.youtube.com/vi/8r_i01BnbcI/0.jpg" alt="Watch the demo" width="480" height="360" border="10" /></a>
 </details>
@@ -276,8 +278,7 @@ Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
-<a href="" target="_blank">
-   <img src="" /></a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map walkthrough: 2D states and 3D setup" /><br>Download the Combo Map walkthrough: 2D states and 3D setup (MP4, 1:23)</a>
 </details>
 
 ---
