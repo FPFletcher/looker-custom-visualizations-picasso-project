@@ -100,7 +100,7 @@ const visObject = {
     comparison_mode: { type: "string", label: "Mode", display: "select", values: [{ "Metric vs Metric": "metric" }, { "Period over Period": "period" }], default: "metric", section: "Series", order: 52 },
     comparison_primary_field: { type: "string", label: "Primary Field", display: "text", default: "", section: "Series", order: 53 },
     comparison_secondary_field: { type: "string", label: "Secondary Field", display: "text", default: "", section: "Series", order: 54 },
-    comparison_period_offset: { type: "number", label: "Period Offset", default: -1, section: "Series", order: 55 },
+    comparison_period_offset: { type: "number", label: "Period Offset", description: "In displayed order, -1 compares with the previous pivot column or peer row; +1 compares with the next. Grand totals and row totals are skipped.", default: -1, section: "Series", order: 55 },
     show_comparison_arrows: { type: "boolean", label: "Show Arrows", default: true, section: "Series", order: 56 },
     positive_comparison_color: { type: "string", label: "Pos Color", display: "color", default: "#10b981", section: "Series", order: 57 },
     negative_comparison_color: { type: "string", label: "Neg Color", display: "color", default: "#ef4444", section: "Series", order: 58 },
@@ -1280,12 +1280,7 @@ const visObject = {
     const compFields = String(config.comparison_primary_field || "").split(',').map(s => s.trim()).filter(s => s);
     if (config.enable_comparison && compFields.includes(field.name) && !row.__isGrandTotal) {
       const fullData = this.state.fullProcessedData || data;
-      const isLastOfSubgroup = this.isLastElementOfGroup(row, fullData, config);
-      if (!isLastOfSubgroup) {
-        rendered = this.renderComparison(row, config, fullData, rendered, field.name, pivotKey);
-      } else {
-        rendered = `<div class="cell-content-wrapper"><span class="cell-value-flex" style="margin-left: auto;">${rendered}</span><span style="width:55px;"></span></div>`;
-      }
+      rendered = this.renderComparison(row, config, fullData, rendered, field.name, pivotKey);
     }
 
     if ((!row.__isGrandTotal && !row.__isSubtotal) || (row.__isSubtotal && true)) {
@@ -1374,80 +1369,62 @@ const visObject = {
     return rendered;
   },
 
-  isLastElementOfGroup: function (row, data, config) {
-    const idx = data.indexOf(row);
-    if (idx === -1 || idx >= data.length - 1) return true;
-    const curr = row;
-    const next = data[idx + 1];
-    if (next.__isGrandTotal) return true;
-    if (!config.enable_bo_hierarchy && curr.__isSubtotal) {
-      for (let i = idx + 1; i < data.length; i++) {
-        const futureRow = data[i];
-        if (futureRow.__isGrandTotal) return true;
-        if (futureRow.__isSubtotal) return false;
-      }
-      return true;
-    }
-    if (config.enable_bo_hierarchy) {
-      if (curr.__isSubtotal) {
-        for (let i = idx + 1; i < data.length; i++) {
-          const futureRow = data[i];
-          if (futureRow.__isGrandTotal) return true;
-          if (futureRow.__isSubtotal && futureRow.__level === curr.__level) {
-            if (futureRow.__parentPath === curr.__parentPath) return false;
-            else return true;
-          }
-        }
-        return true;
-      }
-      if (next.__level !== curr.__level) return true;
-      if (next.__parentPath !== curr.__parentPath) return true;
-      return false;
-    }
-    if (config.enable_subtotals) {
-      if (!curr.__isSubtotal && next.__isSubtotal) return true;
-      if (curr.__isSubtotal && next.__isSubtotal && curr.__groupValue !== next.__groupValue) return true;
-      return false;
-    }
-    return false;
-  },
-
   renderComparison: function (row, config, fullData, primaryRendered, fieldName, pivotKey) {
     const targetField = fieldName || config.comparison_primary_field;
-    let primary = 0;
-    if (pivotKey && row[targetField] && row[targetField][pivotKey]) {
-      primary = parseFloat(row[targetField][pivotKey].value || 0);
-    } else if (row[targetField]) {
-      primary = parseFloat(row[targetField].value || 0);
+    const withoutComparison = `<div class="cell-content-wrapper"><span class="cell-value-flex" style="margin-left: auto;">${primaryRendered}</span><span style="width:55px;"></span></div>`;
+    const readNumber = (source, field, key) => {
+      const cells = source?.[field];
+      const raw = tableCellValue(key == null ? cells : cells?.[key]);
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+      if (typeof raw !== 'string' || !raw.trim()) return null;
+      // Accept grouped numeric strings, but never parse a partial value or a blank as zero.
+      const text = raw.trim();
+      if (text.includes(',') && !/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) return null;
+      const number = Number(text.replace(/,/g, ''));
+      return Number.isFinite(number) ? number : null;
+    };
+
+    if (row.__isGrandTotal) return withoutComparison;
+    const primary = readNumber(row, targetField, pivotKey);
+    if (primary == null) return withoutComparison;
+
+    let secondary;
+    if (config.comparison_mode === 'period') {
+      // Offset is signed in displayed order: -1 = previous column/peer, +1 = next.
+      const offset = Number(config.comparison_period_offset ?? -1);
+      if (!Number.isInteger(offset) || offset === 0) return withoutComparison;
+      if (pivotKey != null) {
+        const periods = (this.pivotValues || []).filter(p => !p.is_total && p.key !== '$$$_row_total_$$$');
+        const index = periods.findIndex(p => p.key === pivotKey);
+        const baseline = periods[index + offset];
+        if (index < 0 || !baseline) return withoutComparison;
+        secondary = readNumber(row, targetField, baseline.key);
+      } else {
+        // Use the full filtered/sorted set so a page break does not reset the comparison.
+        const peers = fullData.filter(r => !r.__isGrandTotal && !!r.__isSubtotal === !!row.__isSubtotal &&
+          r.__level === row.__level && r.__parentPath === row.__parentPath);
+        const index = peers.indexOf(row);
+        if (index < 0) return withoutComparison;
+        secondary = readNumber(peers[index + offset], targetField);
+      }
+    } else {
+      const secondaryField = String(config.comparison_secondary_field || '').trim();
+      if (!secondaryField) return withoutComparison;
+      secondary = readNumber(row, secondaryField, pivotKey);
     }
 
-    const isSub = !!row.__isSubtotal;
-    const level = row.__level;
-    const parentPath = row.__parentPath;
-    const peers = fullData.filter(r => !!r.__isSubtotal === isSub && r.__level === level && r.__parentPath === parentPath);
-    const currPeerIdx = peers.indexOf(row);
-    const offset = config.comparison_period_offset || -1;
-    const compRow = peers[currPeerIdx - offset];
-
-    if (!compRow) return `<div class="cell-content-wrapper"><span class="cell-value-flex" style="margin-left: auto;">${primaryRendered}</span><span style="width:55px;"></span></div>`;
-
-    let secondary = 0;
-    if (pivotKey && compRow[targetField] && compRow[targetField][pivotKey]) {
-      secondary = parseFloat(compRow[targetField][pivotKey].value || 0);
-    } else if (compRow[targetField]) {
-      secondary = parseFloat(compRow[targetField].value || 0);
-    }
-
-    if (isNaN(secondary) || secondary === 0) return `<div class="cell-content-wrapper"><span class="cell-value-flex" style="margin-left: auto;">${primaryRendered}</span><span style="width:55px;"></span></div>`;
-
+    if (secondary == null || secondary === 0) return withoutComparison;
     const diff = primary - secondary;
-    const pct = ((diff / Math.abs(secondary)) * 100).toFixed(1);
+    const pct = (diff / Math.abs(secondary)) * 100;
+    if (!Number.isFinite(pct)) return withoutComparison;
     const color = diff >= 0 ? config.positive_comparison_color : config.negative_comparison_color;
-    const arrow = config.show_comparison_arrows ? (diff >= 0 ? '↑' : '↓') : '';
+    const rounded = Number(pct.toFixed(1));
+    const change = config.show_comparison_arrows && rounded !== 0
+      ? (rounded > 0 ? '↑' : '↓') + Math.abs(rounded) : rounded;
 
     return `<div class="cell-content-wrapper">
               <span class="cell-value-flex" style="margin-left: auto;">${primaryRendered}</span>
-              <span style="color:${color}; font-size:0.85em; font-weight:600; flex: 0 0 55px; text-align:left; margin-left:4px;">${arrow}${Math.abs(pct)}%</span>
+              <span style="color:${color}; font-size:0.85em; font-weight:600; flex: 0 0 55px; text-align:left; margin-left:4px;">${change}%</span>
             </div>`;
   },
 
