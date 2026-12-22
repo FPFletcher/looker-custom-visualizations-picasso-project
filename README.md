@@ -278,7 +278,7 @@ Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map walkthrough: 2D states and 3D setup" /><br>Download the Combo Map walkthrough: 2D states and 3D setup (MP4, 1:23)</a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated 3D Combo Map walkthrough" /><br>Download the 3D Combo Map walkthrough (MP4, 2:51)</a>
 </details>
 
 ---
