@@ -160,9 +160,7 @@ Column, bar, area, or line chart with priority-based conditional formatting, sta
 <li><b>Custom Series Labels:</b> <b>Custom Series Labels</b> in the Series tab maps positionally across pivoted columns; leave it blank if viewers can filter pivot values.</li>
 </ul>
 <br>
-<a href="">
- <img src="" />
-</a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/BarChart.mp4"><img src="./99_ASSETS/02_Videos/BarChart.png" width="480" alt="Download the narrated Bar Chart (Conditional Formatting) walkthrough" /><br>Download the Bar Chart (Conditional Formatting) walkthrough (MP4, 3:32)</a>
 </details>
 
 ---
@@ -197,8 +195,7 @@ Displays a single headline metric paired with an optional inline area or line sp
 <li><b>Scope note:</b> This visual displays one primary measure (<code>measures[0]</code>) and doesn't compute a second-measure comparison or variance percentage.</li>
 </ul>
 <br>
-<a href="">
-   <img src="" /></a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/Scorecard.mp4"><img src="./99_ASSETS/02_Videos/Scorecard.png" width="480" alt="Download the narrated Scorecard with Sparkline walkthrough" /><br>Download the Scorecard with Sparkline walkthrough (MP4, 2:12)</a>
 </details>
 
 ---
@@ -315,7 +312,7 @@ Overlays two key metrics (and their percentage ratio) on customizable background
 <li><b>Positioning:</b> Adjust X/Y coordinates, sizes, and text colors to fit your background and keep contrast readable.</li>
 </ul>
 <br>
-<a href="" target="_blank"><img src="" /></a>
+<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/SingleValue.mp4"><img src="./99_ASSETS/02_Videos/SingleValue.png" width="480" alt="Download the narrated Single Value with Picture walkthrough" /><br>Download the Single Value with Picture walkthrough (MP4, 2:50)</a>
 </details>
 
 ---
