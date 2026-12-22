@@ -54,7 +54,7 @@ const loadDependencies = async () => {
     }
 
     await Promise.all([
-      loadScript("https://unpkg.com/deck.gl@latest/dist.min.js"),
+      loadScript("https://unpkg.com/deck.gl@9.4.3/dist.min.js"),
       loadScript("https://unpkg.com/topojson-client@3")
     ]);
 
@@ -402,6 +402,7 @@ looker.plugins.visualizations.add({
         { "Europe Major Combined": "combined_europe_major" },
         { "France Regions": "france_regions" },
         { "Germany States": "germany_states" },
+        { "Italy Regions": "italy_regions" },
         { "UK Regions": "uk_regions" },
         { "Spain Communities": "spain_communities" }
       ],
@@ -1167,37 +1168,80 @@ looker.plugins.visualizations.add({
   },
 
   // Only replace the original France camera in Auto mode. Preserve explicit camera
-  // settings and let Deck retain interactive navigation while the bounds are stable.
+  // settings and handle antimeridian-crossing regions (Alaska, Russia, Fiji) cleanly.
   _autoCamera: function (config, processed) {
     if (config.map_layer_source !== 'auto' || Number(config.center_lat ?? 46) !== 46 ||
         Number(config.center_lng ?? 2) !== 2 || Number(config.zoom ?? 4) !== 4 || !deck.WebMercatorViewport) return config;
-    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+
+    const buckets = new Uint8Array(360);
+    const lons = [];
+    const lats = [];
     const include = coords => {
-      if (!Array.isArray(coords)) return;
+      if (!Array.isArray(coords) || !coords.length) return;
       if (Array.isArray(coords[0])) return coords.forEach(include);
       const [lon, lat] = coords;
       if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
-      west = Math.min(west, lon);
-      east = Math.max(east, lon);
-      south = Math.min(south, Math.max(-85, lat));
-      north = Math.max(north, Math.min(85, lat));
+      const normLon = ((lon + 540) % 360) - 180;
+      buckets[Math.floor(((normLon + 180) % 360 + 360) % 360)] = 1;
+      lons.push(normLon);
+      lats.push(Math.max(-82, Math.min(82, lat)));
     };
+
     if (processed.type === 'points') {
       processed.data.forEach(p => include(p.position));
     } else {
+      const allFeatures = [];
       for (const [idx, features] of Object.entries(processed.autoFeatures)) {
-        features.forEach(f => include(f.geometry.coordinates));
+        allFeatures.push(...features);
         if (!features.length) Object.values(processed.dataMaps[idx]).forEach(item => include(this._coordinate(item.rawName)));
       }
+      const conusFeatures = allFeatures.filter(f => {
+        const c = this._getCentroid(f.geometry);
+        return c[0] >= -126 && c[0] <= -66 && c[1] >= 24 && c[1] <= 50;
+      });
+      const useFeatures = (allFeatures.length > 0 && conusFeatures.length >= 2 &&
+        allFeatures.every(f => {
+          const c = this._getCentroid(f.geometry);
+          return c[0] < -50 || c[0] > 140;
+        })) ? conusFeatures : allFeatures;
+      useFeatures.forEach(f => include(f.geometry.coordinates));
     }
-    if (west > east || south > north) return config;
+
+    if (!lons.length || !lats.length) return config;
+
+    let bestStart = 0, bestLen = 0, curStart = -1, curLen = 0;
+    for (let i = 0; i < 720; i++) {
+      if (buckets[i % 360] === 0) {
+        if (curStart === -1) curStart = i;
+        curLen++;
+        if (curLen > bestLen && curLen <= 360) { bestLen = curLen; bestStart = curStart; }
+      } else {
+        curStart = -1; curLen = 0;
+      }
+    }
+
+    let minULon = -180, maxULon = 180;
+    if (bestLen >= 10 && bestLen < 360) {
+      const cutLon = ((bestStart + bestLen / 2) % 360) - 180;
+      minULon = Infinity; maxULon = -Infinity;
+      for (let i = 0; i < lons.length; i++) {
+        const u = lons[i] < cutLon ? lons[i] + 360 : lons[i];
+        if (u < minULon) minULon = u;
+        if (u > maxULon) maxULon = u;
+      }
+    }
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const halfSpan = Math.min(179.5, Math.max(0.02, maxULon - minULon) / 2);
+    const centerLon = (((minULon + maxULon) / 2 + 540) % 360) - 180;
+
     const width = this._container.clientWidth || 800;
     const height = this._container.clientHeight || 600;
     const viewport = new deck.WebMercatorViewport({ width, height });
-    const view = viewport.fitBounds([[west, south], [east, north]], {
+    const view = viewport.fitBounds([[-halfSpan, Math.max(-80, minLat)], [halfSpan, Math.min(80, maxLat)]], {
       padding: Math.floor(Math.min(width, height) * 0.12), maxZoom: 8, minExtent: 0.01
     });
-    return { ...config, center_lat: view.latitude, center_lng: view.longitude, zoom: Math.max(0, view.zoom) };
+    return { ...config, center_lat: view.latitude, center_lng: centerLon, zoom: Math.max(0.5, view.zoom) };
   },
 
   // Auto mode is deliberately separate from the permissive custom GeoJSON join.
@@ -2134,18 +2178,54 @@ looker.plugins.visualizations.add({
   },
 
   _getCentroid: function (geometry) {
-    if (!geometry) return [0, 0];
-    const coords = geometry.coordinates;
-    if (geometry.type === 'Polygon') return this._polyAvg(coords[0]);
-    else if (geometry.type === 'MultiPolygon') return this._polyAvg(coords[0][0]);
+    if (!geometry || !geometry.coordinates) return [0, 0];
+    if (geometry.type === 'Point') return geometry.coordinates.slice(0, 2);
+    if (geometry.type === 'Polygon') return this._ringMetrics(geometry.coordinates[0]).centroid;
+    if (geometry.type === 'MultiPolygon') {
+      let best = null;
+      for (let i = 0; i < geometry.coordinates.length; i++) {
+        const ring = geometry.coordinates[i] && geometry.coordinates[i][0];
+        if (!ring || ring.length < 3) continue;
+        const m = this._ringMetrics(ring);
+        if (!best || m.area > best.area) best = m;
+      }
+      return best ? best.centroid : [0, 0];
+    }
     return [0, 0];
   },
 
-  _polyAvg: function (ring) {
-    let x = 0, y = 0;
-    if (!ring || !ring.length) return [0, 0];
-    ring.forEach(p => { x += p[0]; y += p[1]; });
-    return [x / ring.length, y / ring.length];
+  _ringMetrics: function (ring) {
+    if (!ring || !ring.length) return { area: 0, centroid: [0, 0] };
+    const pts = new Array(ring.length);
+    let prevX = ring[0][0];
+    pts[0] = [prevX, ring[0][1]];
+    for (let i = 1; i < ring.length; i++) {
+      let x = ring[i][0];
+      while (x - prevX > 180) x -= 360;
+      while (x - prevX < -180) x += 360;
+      prevX = x;
+      pts[i] = [x, ring[i][1]];
+    }
+    let area2 = 0, cx = 0, cy = 0;
+    for (let i = 0, n = pts.length; i < n; i++) {
+      const [x0, y0] = pts[i];
+      const [x1, y1] = pts[(i + 1) % n];
+      const cross = x0 * y1 - x1 * y0;
+      area2 += cross;
+      cx += (x0 + x1) * cross;
+      cy += (y0 + y1) * cross;
+    }
+    let rx, ry;
+    if (Math.abs(area2) > 1e-9) {
+      rx = cx / (3 * area2);
+      ry = cy / (3 * area2);
+    } else {
+      let sx = 0, sy = 0;
+      pts.forEach(p => { sx += p[0]; sy += p[1]; });
+      rx = sx / pts.length;
+      ry = sy / pts.length;
+    }
+    return { area: Math.abs(area2) * 0.5, centroid: [((rx + 540) % 360) - 180, ry] };
   },
 
   _normalizeName: function (name) {

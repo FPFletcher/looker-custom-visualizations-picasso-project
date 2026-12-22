@@ -39,13 +39,12 @@ visualization: {
 
 visualization: {
   id: "combo_map_3d"
-  label: "Combo Map 3D (Mapbox)"
+  label: "Combo Map (2D & 3D)"
   file: "04_OTHER_visuals/map_combo_3d_mapbox.js"
   # dependencies: [
   #"https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css",
-  # "https://unpkg.com/deck.gl@latest/dist.min.js",
-  # "https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js",
-  # "https://unpkg.com/topojson-client@3"
+  # "https://unpkg.com/deck.gl@9.4.3/dist.min.js",
+  # "https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"
   # ]
 }
 
