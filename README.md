@@ -20,7 +20,7 @@ For how these visuals are built, read the community [step-by-step guide using Ge
 **One-line step by step:** Paste a CDN link in Admin / Visualizations (quick test) OR fork this repo → connect to Looker via Git → disable unused visuals in `manifest.lkml` → deploy.
 
 **Detailed step by step:**  
-**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `cb1d2bc` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
+**_To test a single visual quickly_**, paste its **CDN link** (listed [below](#01-studio-visuals)) into Looker's **Admin** → **Visualizations** page, matching the visual's `id`. Each CDN link is served externally via `jsDelivr`, pinned to immutable commit `acb958e` (for quick testing; optionally paste the matching `sha384` SRI hash under **Advanced options**). For team or production rollouts, fork the repo below (or host the reviewed `.js` file on your own CDN) so you control updates and avoid third-party CDN dependencies.
 
 **_To import and fully own the visualization setup:_**
 1. **Fork or Clone the Repository**
@@ -91,8 +91,8 @@ git clone https://github.com/FPFletcher/looker-custom-visualizations-picasso-pro
 ## Treemap
 ![STUDIO Treemap visualization](./99_ASSETS/STUDIO_treemap.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/01_STUDIO_visuals/treemap.js  
-<sub>ID: `treemap_studio_viz` · Optional SRI hash: `sha384-nslOOluo2DbDSeueNR+vHWRx2B3PvsvaRPFmdoH0NWG8/BdmnrwkUSEgSzK6EjEU`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/treemap.js<br>
+<sub>ID: `treemap_studio_viz` · Optional SRI hash: `sha384-vEOycj853+NcQRHP8a8bsGASqdbKIt1z6D8qeNEjkgYOl9oIzPZU6zV0EFMJwL6f`</sub>
 
 **📊 What it does**  
 Displays flat or nested hierarchical data as proportionally sized rectangles. Supports multi-level breadcrumb drill-down, LookML drill menus, and automatic grouping of small values into an "Others" category.
@@ -129,8 +129,8 @@ Displays flat or nested hierarchical data as proportionally sized rectangles. Su
 ## Bar Chart (Conditional Formatting)
 ![STUDIO Bar Chart _Conditional_visualization](./99_ASSETS/STUDIO_bar_chart_conditional.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/01_STUDIO_visuals/bar_chart_conditional.js  
-<sub>ID: `bar_chart_conditional_formatting_viz` · Optional SRI hash: `sha384-ujYt97O59TezbjIjOEIZIvV2Et5n7+tYmObflbKck3t4BsmiefwN+W2W4g8+tixd`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/bar_chart_conditional.js<br>
+<sub>ID: `bar_chart_conditional_formatting_viz` · Optional SRI hash: `sha384-D8BVRs5twdUUb7UXCk5+uhwociyPPMR9jPo890yqpG9HXoKsE8tKq95C9HRGAUih`</sub>
 
 **📊 What it does**  
 Column, bar, area, or line chart with priority-based conditional formatting, stacking modes, reference lines, and trend lines.
@@ -170,8 +170,8 @@ Column, bar, area, or line chart with priority-based conditional formatting, sta
 ## Scorecard with Sparkline
 ![STUDIO Scorecard visualization](./99_ASSETS/STUDIO_scorecard.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/01_STUDIO_visuals/scorecard_sparkline.js  
-<sub>ID: `scorecard_sparkline_viz` · Optional SRI hash: `sha384-JyBUTJba+0W3kpEvF4r/vllN2PHdtZnLM/XyOrZ6eLTWbRZuZKunugDA6CKSHeR2`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/01_STUDIO_visuals/scorecard_sparkline.js<br>
+<sub>ID: `scorecard_sparkline_viz` · Optional SRI hash: `sha384-YHPqtkDup7pH/l5/yqlfRH0otkj2RUGsKq5BD9/E/Z4cFZtRaO2TIg68P3zdHUfX`</sub>
 
 **📊 What it does**  
 Displays a single headline metric paired with an optional inline area or line sparkline. Ideal for compact KPI rows on executive dashboards.
@@ -208,8 +208,8 @@ Displays a single headline metric paired with an optional inline area or line sp
 ## Advanced Modern Table
 ![Advanced Table visualization](./99_ASSETS/OTHER_table_modern_viz.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/04_OTHER_visuals/table_modern_viz.js  
-<sub>ID: `table_modern_viz` · Optional SRI hash: `sha384-EEolZOWxAKvnidDVa62LxLztK/dHi0TBLRqEgShZaX1IrqtYuSzepSrhEawDMcDJ`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/table_modern_viz.js<br>
+<sub>ID: `table_modern_viz` · Optional SRI hash: `sha384-mAl89dMpBKVuKw3JUUsourWtVHjxMoiDoAiPyRnQr2BS9lxZFr8UG8LulFDAnlgm`</sub>
 
 **📊 What it does**  
 Reporting grid for dense datasets with expandable row hierarchies, subtotals, grouped headers, sticky columns, and in-cell visual analytics.
@@ -235,8 +235,8 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 <ul>
 <li><b>Column Targeting:</b> For cell bars, heatmaps, data chips, or comparison fields, use full <code>view_name.field_name</code> syntax (e.g., <code>products.category</code>).</li>
 <li><b>Hierarchies:</b> Enable <b>BO-Style Hierarchy</b> in the Plot tab and enter comma-separated dimensions in <b>Hierarchy Levels</b> (e.g., <code>products.category,products.department</code>).</li>
-<li><b>Subtotals &amp; Row Totals:</b> Subtotals, pivot row totals, and grand totals are computed client-side over returned rows, so Looker's native Totals, Subtotals, and Row Totals checkboxes can stay off. Watch the 5,000-row limit on large queries so totals stay complete.</li>
-<li><b>Comparison Mode:</b> Enable comparisons in the Series tab and set <b>Period Offset</b> (typically <code>-1</code> for the previous column).</li>
+<li><b>Subtotals &amp; Row Totals:</b> Grand totals use Looker totals when available. Otherwise the table sums returned rows. Check the row limit and avoid summing averages or distinct counts.</li>
+<li><b>Comparison Mode:</b> In Series, compare a primary field to a secondary field in the same row, or choose Period over Period. Sort periods oldest first and use <code>-1</code> for the previous pivot column or peer row.</li>
 </ul>
 <br>
 <a href="https://www.veed.io/view/2b4fb719-4488-418b-af99-62c10c4a9f2c?panel=share" target="_blank">
@@ -248,22 +248,22 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 ## 3D Combo Map
 ![3D Combo Map visualization](./99_ASSETS/OTHER_map_combo_3d_mapbox.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/04_OTHER_visuals/map_combo_3d_mapbox.js  
-<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-OfuyWiRpeXlqqc/S1CGYRPOX6pgvVhiSWt5jGewFnMZ4ALw23DPyXVU8A41idWWt`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/map_combo_3d_mapbox.js<br>
+<sub>ID: `combo_map_3d` · Optional SRI hash: `sha384-+6yw//vAlm2hSGWEZA7/XM1uxW9rkZf4ZxhVMAKn7P1j9NUFk4NkPXGkU4RoRHio`</sub>
 
 **📊 What it does**  
-Multi-layer 3D map (Mapbox GL JS + deck.gl) that overlays up to four independent layers, such as choropleths, 3D columns, points, bubbles, icons, and heatmaps, in one view.
+Overlay up to four layers in 3D, or compare US states in 2D without a Mapbox key or WebGL.
 
 <details>
 <summary><b>✨ Unique value</b></summary>
 <br>
 <ul>
 <li><b>4-layer compositing</b> - combine choropleths, 3D columns, points, bubbles, icons, and heatmaps on one map</li>
-<li><b>Built-in and custom regions</b> - includes World, US States, Europe Major Combined, France, Germany, UK, and Spain, or any custom GeoJSON/TopoJSON URL (samples in <code>99_ASSETS/01_Maps/</code>)</li>
+<li><b>Built-in and custom regions</b> Auto-detect matches countries, US states and supported regions in France, Germany, Italy, Spain and England. Manual sources and custom GeoJSON or TopoJSON remain available.</li>
 <li><b>3D extrusion and custom icons</b> - scale column height by measure value and pick preset or custom icon URLs</li>
 <li><b>PDF export fallback</b> - uses a Mapbox Static Images fallback for printing while staying interactive in the browser</li>
 <li><b>Pivot-aware tooltips and drill menus</b> - supports LookML drill links across layers and pivoted values</li>
-<li><b>⚠️ External dependency:</b> requires WebGL, a Mapbox public token, <code>api.mapbox.com</code>, <code>unpkg.com</code>, and <code>cdn.jsdelivr.net</code> (plus optional map/icon domains listed in Set Up)</li>
+<li><b>⚠️ External dependency:</b> 2D loads US boundaries from <code>cdn.jsdelivr.net</code>. 3D requires WebGL 2, a Mapbox public token, <code>api.mapbox.com</code>, <code>unpkg.com</code>, and <code>cdn.jsdelivr.net</code> (plus optional map/icon domains listed in Set Up)</li>
 </ul>
 </details>
 
@@ -271,7 +271,9 @@ Multi-layer 3D map (Mapbox GL JS + deck.gl) that overlays up to four independent
 <summary>ℹ️ <b>How to use</b></summary>
 <br>
 <ul>
-<li><b>Mapbox Token:</b> Enter a URL-restricted Mapbox <b>public</b> token (<code>pk.*</code>) in the Plot tab. Never use a secret token (<code>sk.*</code>), because Looker stores custom viz options in plaintext.</li>
+<li><b>2D US states:</b> Select one state dimension (names or two-letter codes) and one sum or count, without pivots. In <b>Plot → Map display</b>, choose <b>2D US states (no key)</b>. Gray means no data, not zero.</li>
+<li><b>Auto-detect:</b> For Mapbox or ArcGIS 3D, choose <b>Plot → Region Map Source → Auto-detect (match my data)</b>. Matching runs locally. If names are ambiguous, select the source manually.</li>
+<li><b>Mapbox Token:</b> For 3D, enter a URL-restricted Mapbox public token (<code>pk.*</code>) in Plot. Never enter a secret key. Looker stores these options in plain text.</li>
 <li><b>Layer Configuration:</b> Enable up to 4 layers in the Layers tab and pick each <b>Layer N Type</b>.</li>
 <li><b>Data Mapping:</b> Enter <b>0-based index numbers</b> in <b>Dimension Indices</b> and <b>Measure Indices</b> (e.g., <code>0</code> for the first field, not the field name). Update indices if you add or remove fields.</li>
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
@@ -286,8 +288,8 @@ Multi-layer 3D map (Mapbox GL JS + deck.gl) that overlays up to four independent
 ## Single Value with Picture
 ![OTHER Value with Picture visualization](./99_ASSETS/OTHER_single_value_picture.gif)
 
-**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@cb1d2bc2e61cef97d431bb7788c4d043fdd2f5da/04_OTHER_visuals/single_value_picture.js  
-<sub>ID: `single_value_picture_background` · Optional SRI hash: `sha384-GydVDjUU6QKiUgu8t6qRlX8PxNPuRd0KOsSElI526aP2Un4uVoMhbljhuSOOxOjP`</sub>
+**🔗 CDN Link -** https://cdn.jsdelivr.net/gh/FPFletcher/looker-custom-visualizations-picasso-project@acb958e17069cbfda6ff54ac3cf77db9335b2130/04_OTHER_visuals/single_value_picture.js<br>
+<sub>ID: `single_value_picture_background` · Optional SRI hash: `sha384-WNDmKrb3/N4rdBhQBamIa0b27N9OW4tsULTa606hcRPsCPoN/kcLsxI4OnBECCFX`</sub>
 
 **📊 What it does**  
 Overlays two key metrics (and their percentage ratio) on customizable background and foreground images.
