@@ -121,7 +121,7 @@ Displays flat or nested hierarchical data as proportionally sized rectangles. Su
 <li><b>Others Grouping:</b> Turn on <b>Group Small Items into 'Others'</b> and adjust <b>Others Threshold %</b> (0.1% to 10%) in the Plot tab.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/Treemap.mp4"><img src="./99_ASSETS/02_Videos/Treemap.png" width="480" alt="Download the narrated Treemap walkthrough (3:06)" /><br>Download the Treemap walkthrough (MP4, 3:06)</a>
+<a href="https://youtu.be/vqHzPjLyiLU" target="_blank"><img src="./99_ASSETS/02_Videos/Treemap.png" width="480" alt="Watch the narrated Treemap walkthrough on YouTube (3:06)" /><br>Watch the Treemap walkthrough on YouTube (3:06)</a>
 </details>
 
 ---
@@ -160,7 +160,7 @@ Column, bar, area, or line chart with priority-based conditional formatting, sta
 <li><b>Custom Series Labels:</b> <b>Custom Series Labels</b> in the Series tab maps positionally across pivoted columns; leave it blank if viewers can filter pivot values.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/BarChart.mp4"><img src="./99_ASSETS/02_Videos/BarChart.png" width="480" alt="Download the narrated Bar Chart (Conditional Formatting) walkthrough" /><br>Download the Bar Chart (Conditional Formatting) walkthrough (MP4, 3:32)</a>
+<a href="https://youtu.be/p6Az0qj3ITg" target="_blank"><img src="./99_ASSETS/02_Videos/BarChart.png" width="480" alt="Watch the narrated Bar Chart (Conditional Formatting) walkthrough on YouTube (3:32)" /><br>Watch the Bar Chart (Conditional Formatting) walkthrough on YouTube (3:32)</a>
 </details>
 
 ---
@@ -195,7 +195,7 @@ Displays a single headline metric paired with an optional inline area or line sp
 <li><b>Scope note:</b> This visual displays one primary measure (<code>measures[0]</code>) and doesn't compute a second-measure comparison or variance percentage.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/Scorecard.mp4"><img src="./99_ASSETS/02_Videos/Scorecard.png" width="480" alt="Download the narrated Scorecard with Sparkline walkthrough" /><br>Download the Scorecard with Sparkline walkthrough (MP4, 2:12)</a>
+<a href="https://youtu.be/THpHAHe3_zs" target="_blank"><img src="./99_ASSETS/02_Videos/Scorecard.png" width="480" alt="Watch the narrated Scorecard with Sparkline walkthrough on YouTube (2:12)" /><br>Watch the Scorecard with Sparkline walkthrough on YouTube (2:12)</a>
 </details>
 
 ---
@@ -236,7 +236,7 @@ Reporting grid for dense datasets with expandable row hierarchies, subtotals, gr
 <li><b>Comparison Mode:</b> In Series, compare a primary field to a secondary field in the same row, or choose Period over Period. Sort periods oldest first and use <code>-1</code> for the previous pivot column or peer row.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ModernTable.mp4"><img src="./99_ASSETS/02_Videos/ModernTable.png" width="480" alt="Download the narrated Advanced Modern Table walkthrough" /><br>Download the Advanced Modern Table walkthrough (MP4, 3:12)</a>
+<a href="https://youtu.be/CiA-qck-QHM" target="_blank"><img src="./99_ASSETS/02_Videos/ModernTable.png" width="480" alt="Watch the narrated Advanced Modern Table walkthrough on YouTube (3:12)" /><br>Watch the Advanced Modern Table walkthrough on YouTube (3:12)</a>
 <br>
 <a href="https://www.veed.io/view/2b4fb719-4488-418b-af99-62c10c4a9f2c?panel=share" target="_blank">
    <img src="http://img.youtube.com/vi/8r_i01BnbcI/0.jpg" alt="Watch the demo" width="480" height="360" border="10" /></a>
@@ -276,7 +276,7 @@ Overlay up to four interactive map layers in keyless 2D right out of the box (no
 <li><b>Custom Regions:</b> Set <b>Region Map Source</b> to <b>Custom URL</b> and paste a direct GeoJSON or TopoJSON link.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/ComboMap.mp4"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Download the narrated Combo Map (2D &amp; 3D) walkthrough" /><br>Download the Combo Map (2D &amp; 3D) walkthrough (MP4, 2:54)</a>
+<a href="https://youtu.be/tF5MB_Qz4ok" target="_blank"><img src="./99_ASSETS/02_Videos/ComboMap.png" width="480" alt="Watch the narrated Combo Map (2D &amp; 3D) walkthrough on YouTube (2:54)" /><br>Watch the Combo Map (2D &amp; 3D) walkthrough on YouTube (2:54)</a>
 </details>
 
 ---
@@ -311,7 +311,7 @@ Overlays two key metrics (and their percentage ratio) on customizable background
 <li><b>Positioning:</b> Adjust X/Y coordinates, sizes, and text colors to fit your background and keep contrast readable.</li>
 </ul>
 <br>
-<a href="https://github.com/FPFletcher/looker-custom-visualizations-picasso-project/releases/download/walkthroughs/SingleValue.mp4"><img src="./99_ASSETS/02_Videos/SingleValue.png" width="480" alt="Download the narrated Single Value with Picture walkthrough" /><br>Download the Single Value with Picture walkthrough (MP4, 2:50)</a>
+<a href="https://youtu.be/otkJK020S68" target="_blank"><img src="./99_ASSETS/02_Videos/SingleValue.png" width="480" alt="Watch the narrated Single Value with Picture walkthrough on YouTube (2:50)" /><br>Watch the Single Value with Picture walkthrough on YouTube (2:50)</a>
 </details>
 
 ---
